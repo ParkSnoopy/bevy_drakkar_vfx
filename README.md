@@ -18,13 +18,13 @@ Simple VFX editor for [Bevy](https://bevyengine.org/) and [Hanabi](https://githu
 
 Drakkar VFX is a simple VFX editor for [Bevy](https://bevyengine.org/) and [Hanabi](https://github.com/djeedai/bevy_hanabi).
 
-This project is a work-in-progress and not yet production-ready. It currently focuses on 2-D particle effects. We welcome pull requests that add 3-D support, update the codebase to the latest Bevy and Hanabi releases, fix bugs, or enhance the editor's UI and features.
+This project is a work-in-progress and not yet production-ready. It supports both 2D and 3D particle effects, with bundled examples under `./examples`. Contributions for bug fixes, new modifiers, and editor improvements are welcome.
 
 Thanks for helping the project grow!
 
 ### Features
 
-- 2D viewer
+- 2D and 3D viewer (orbit camera, auto-detection, and 2D/3D toggle)
 - General asset properties (file, name, capacity, etc)
 - Spawner properties
 - Render modifiers (color, size, force field, etc)
