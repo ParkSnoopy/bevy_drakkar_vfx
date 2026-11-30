@@ -24,6 +24,7 @@ use bevy_hanabi::graph::{Expr, ScalarValue, Value};
 use bevy_hanabi::{
     ConformToSphereModifier,
     EffectAsset,
+    EffectProperties,
     EffectSpawner,
     HanabiMainCamera,
     HanabiPlugin,
@@ -488,6 +489,7 @@ fn spawn_effect(
     let handle = effects.add(asset.clone());
     cmds.spawn((
         ParticleEffect::new(handle),
+        EffectProperties::default(),
         Transform::from_xyz(0.0, 0.0, 0.0),
         Visibility::Visible,
         ParticleEffectEntity,
