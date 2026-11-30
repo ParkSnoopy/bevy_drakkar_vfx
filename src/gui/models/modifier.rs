@@ -4,6 +4,7 @@ use strum_macros::{Display, EnumIter, EnumString};
 // Editor.
 // ====================
 use crate::gui::expr::xexpr::XExpr;
+use crate::gui::expr::xval::XValue;
 use crate::gui::models::XDimension;
 use crate::gui::models::attr::XAttr;
 
@@ -245,12 +246,13 @@ impl Default for XLinearDragModifier
 #[derive(Clone, Debug, PartialEq)]
 pub struct XForceFieldSource
 {
-    pub position:          XExpr,
-    pub max_radius:        XExpr,
-    pub min_radius:        XExpr,
-    pub mass:              XExpr,
-    pub force_exponent:    XExpr,
-    pub conform_to_sphere: bool,
+    pub origin:               XExpr,
+    pub radius:               XExpr,
+    pub influence_dist:       XExpr,
+    pub attraction_accel:     XExpr,
+    pub max_attraction_speed: XExpr,
+    pub shell_half_thickness: Option<XExpr>,
+    pub sticky_factor:        Option<XExpr>,
 }
 
 impl Default for XForceFieldSource
@@ -258,12 +260,13 @@ impl Default for XForceFieldSource
     fn default() -> Self
     {
         Self {
-            position:          XExpr::lit(0.0),
-            max_radius:        XExpr::lit(10.0),
-            min_radius:        XExpr::lit(0.0),
-            mass:              XExpr::lit(1.0),
-            force_exponent:    XExpr::lit(2.0),
-            conform_to_sphere: false,
+            origin:               XExpr::lit(XValue::vec3(0.0, 0.0, 0.0)),
+            radius:               XExpr::lit(1.0),
+            influence_dist:       XExpr::lit(10.0),
+            attraction_accel:     XExpr::lit(10.0),
+            max_attraction_speed: XExpr::lit(5.0),
+            shell_half_thickness: None,
+            sticky_factor:        None,
         }
     }
 }

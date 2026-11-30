@@ -118,7 +118,7 @@ impl Render for AppStatusBar
                                     gpui::MouseButton::Left,
                                     cx.listener(move |_, _ev, _window, _cx| {
                                         if let Err(e) = open::that(
-                                            "https://github.com/jarl-opensource/drakkar-vfx",
+                                            "https://github.com/ParkSnoopy/bevy_drakkar_vfx",
                                         ) {
                                             eprintln!("Failed to open GitHub URL: {}", e);
                                         }

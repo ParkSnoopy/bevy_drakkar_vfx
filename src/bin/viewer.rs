@@ -1,4 +1,4 @@
-use drakkar_vfx::viewer::app::viewer_main;
+use bevy_drakkar_vfx::viewer::app::viewer_main;
 
 fn main()
 {

@@ -2,105 +2,89 @@
     name: "Untitled",
     capacity: 1024,
     spawner: (
-        num_particles: Single(12.0),
-        spawn_time: Single(1.0),
+        count: Single(12.0),
+        spawn_duration: Single(1.0),
         period: Single(1.0),
+        cycle_count: 0,
         starts_active: true,
-        starts_immediately: true,
+        emit_on_start: true,
     ),
     z_layer_2d: 1.0,
     simulation_space: Global,
     simulation_condition: WhenVisible,
+    prng_seed: 0,
     init_modifiers: [
         {
-            "SetPositionCircleModifier": (
-                center: (
-                    index: 9,
-                ),
-                axis: (
-                    index: 10,
-                ),
-                radius: (
-                    index: 11,
-                ),
+            "bevy_hanabi::modifier::position::SetPositionCircleModifier": (
+                center: "#9",
+                axis: "#10",
+                radius: "#11",
                 dimension: Volume,
             ),
         },
         {
-            "SetVelocitySphereModifier": (
-                center: (
-                    index: 12,
-                ),
-                speed: (
-                    index: 17,
-                ),
+            "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
+                center: "#12",
+                speed: "#17",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "age",
-                value: (
-                    index: 3,
-                ),
+                value: "#3",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "lifetime",
-                value: (
-                    index: 8,
-                ),
+                value: "#8",
             ),
         },
     ],
     update_modifiers: [
         {
-            "LinearDragModifier": (
-                drag: (
-                    index: 18,
-                ),
+            "bevy_hanabi::modifier::force::LinearDragModifier": (
+                drag: "#18",
             ),
         },
         {
-            "AccelModifier": (
-                accel: (
-                    index: 19,
-                ),
+            "bevy_hanabi::modifier::accel::AccelModifier": (
+                accel: "#19",
             ),
         },
     ],
     render_modifiers: [
         {
-            "SizeOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
                             ratio: 0.0,
-                            value: (1.0, 1.0),
+                            value: (1.0, 1.0, 1.0),
                         ),
                         (
                             ratio: 0.1,
-                            value: (0.8, 0.8),
+                            value: (0.8, 0.8, 1.0),
                         ),
                         (
                             ratio: 0.15,
-                            value: (0.8, 0.8),
+                            value: (0.8, 0.8, 1.0),
                         ),
                         (
                             ratio: 0.3,
-                            value: (0.8, 0.8),
+                            value: (0.8, 0.8, 1.0),
                         ),
                         (
                             ratio: 0.35,
-                            value: (1.2, 1.2),
+                            value: (1.2, 1.2, 1.0),
                         ),
                         (
                             ratio: 0.375,
-                            value: (3.5, 3.5),
+                            value: (3.5, 3.5, 1.0),
                         ),
                         (
                             ratio: 1.0,
-                            value: (4.0, 4.0),
+                            value: (4.0, 4.0, 1.0),
                         ),
                     ],
                 ),
@@ -108,7 +92,7 @@
             ),
         },
         {
-            "ColorOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
@@ -141,125 +125,63 @@
                         ),
                     ],
                 ),
+                blend: Overwrite,
+                mask: (15),
             ),
         },
     ],
-    properties: [],
     motion_integration: PostUpdate,
     module: (
         expressions: [
             BuiltIn((
                 operator: Rand(Scalar(Float)),
             )),
-            Literal((
-                value: Scalar(Float(1.5)),
-            )),
+            Literal(Scalar(Float(1.5))),
             Binary(
                 op: Mul,
-                left: (
-                    index: 1,
-                ),
-                right: (
-                    index: 2,
-                ),
+                left: "#1",
+                right: "#2",
             ),
             BuiltIn((
                 operator: Rand(Scalar(Float)),
             )),
-            Literal((
-                value: Scalar(Float(0.7)),
-            )),
+            Literal(Scalar(Float(0.7))),
             Binary(
                 op: Mul,
-                left: (
-                    index: 4,
-                ),
-                right: (
-                    index: 5,
-                ),
+                left: "#4",
+                right: "#5",
             ),
-            Literal((
-                value: Scalar(Float(3.0)),
-            )),
+            Literal(Scalar(Float(3.0))),
             Binary(
                 op: Add,
-                left: (
-                    index: 6,
-                ),
-                right: (
-                    index: 7,
-                ),
+                left: "#6",
+                right: "#7",
             ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 1065353216, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(3.5)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 0, 0),
-                )),
-            )),
+            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+            Literal(Vector(Vec3((0.0, 0.0, 1.0)))),
+            Literal(Scalar(Float(3.5))),
+            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
             BuiltIn((
                 operator: Rand(Scalar(Float)),
             )),
-            Literal((
-                value: Scalar(Float(4.0)),
-            )),
+            Literal(Scalar(Float(4.0))),
             Binary(
                 op: Mul,
-                left: (
-                    index: 13,
-                ),
-                right: (
-                    index: 14,
-                ),
+                left: "#13",
+                right: "#14",
             ),
-            Literal((
-                value: Scalar(Float(5.0)),
-            )),
+            Literal(Scalar(Float(5.0))),
             Binary(
                 op: Add,
-                left: (
-                    index: 15,
-                ),
-                right: (
-                    index: 16,
-                ),
+                left: "#15",
+                right: "#16",
             ),
-            Literal((
-                value: Scalar(Float(3.0)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 1123024896, 0, 0),
-                )),
-            )),
+            Literal(Scalar(Float(3.0))),
+            Literal(Vector(Vec3((0.0, 120.0, 0.0)))),
         ],
+        properties: [],
+        texture_layout: (layout: []),
     ),
     alpha_mode: Blend,
+    mesh: None,
 )

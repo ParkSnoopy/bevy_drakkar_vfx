@@ -68,7 +68,7 @@ impl FsUtil
     /// Parse file content as EffectAsset
     pub fn parse_effect_asset(content: &str) -> Option<EffectAsset>
     {
-        match ron::from_str::<EffectAsset>(content) {
+        match crate::shared::proto::deserialize_effect_asset(content) {
             Ok(asset) => Some(asset),
             Err(error) => {
                 eprintln!("RON parsing error: {}", error);

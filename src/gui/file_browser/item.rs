@@ -373,7 +373,7 @@ impl FileItem
     {
         if let Some(buffer) = &mut self.buffer {
             let asset = ToHanabi::effect_asset(buffer.current_state())?;
-            let content = ron::ser::to_string_pretty(&asset, ron::ser::PrettyConfig::default())?;
+            let content = crate::shared::proto::serialize_effect_asset(&asset)?;
             std::fs::write(&self.path, content)?;
             buffer.update_disk_timestamp(&self.path);
             buffer.mark_saved();

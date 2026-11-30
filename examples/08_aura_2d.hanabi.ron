@@ -2,67 +2,55 @@
     name: "LootAura",
     capacity: 128,
     spawner: (
-        num_particles: Single(2.0),
-        spawn_time: Single(1.0),
+        count: Single(2.0),
+        spawn_duration: Single(1.0),
         period: Single(1.0),
+        cycle_count: 0,
         starts_active: true,
-        starts_immediately: true,
+        emit_on_start: true,
     ),
     z_layer_2d: 1.0,
     simulation_space: Global,
     simulation_condition: WhenVisible,
+    prng_seed: 0,
     init_modifiers: [
         {
-            "SetPositionCircleModifier": (
-                center: (
-                    index: 1,
-                ),
-                axis: (
-                    index: 4,
-                ),
-                radius: (
-                    index: 5,
-                ),
+            "bevy_hanabi::modifier::position::SetPositionCircleModifier": (
+                center: "#1",
+                axis: "#4",
+                radius: "#5",
                 dimension: Volume,
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "age",
-                value: (
-                    index: 8,
-                ),
+                value: "#8",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "lifetime",
-                value: (
-                    index: 13,
-                ),
+                value: "#13",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "velocity",
-                value: (
-                    index: 33,
-                ),
+                value: "#33",
             ),
         },
     ],
     update_modifiers: [
         {
-            "LinearDragModifier": (
-                drag: (
-                    index: 34,
-                ),
+            "bevy_hanabi::modifier::force::LinearDragModifier": (
+                drag: "#34",
             ),
         },
     ],
     render_modifiers: [
         {
-            "ColorOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
@@ -79,27 +67,29 @@
                         ),
                     ],
                 ),
+                blend: Overwrite,
+                mask: (15),
             ),
         },
         {
-            "SizeOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
                             ratio: 0.0,
-                            value: (0.0, 0.0),
+                            value: (0.0, 0.0, 1.0),
                         ),
                         (
                             ratio: 0.099999994,
-                            value: (1.0, 1.0),
+                            value: (1.0, 1.0, 1.0),
                         ),
                         (
                             ratio: 0.41,
-                            value: (1.0, 1.0),
+                            value: (1.0, 1.0, 1.0),
                         ),
                         (
                             ratio: 1.0,
-                            value: (0.0, 0.0),
+                            value: (0.0, 0.0, 1.0),
                         ),
                     ],
                 ),
@@ -107,7 +97,112 @@
             ),
         },
     ],
-    properties: [
+    motion_integration: PostUpdate,
+    module: (
+        expressions: [
+            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+            Literal(Vector(Vec3((0.0, 0.0, 1.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Binary(
+                op: Mul,
+                left: "#2",
+                right: "#3",
+            ),
+            Literal(Scalar(Float(32.0))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Property(3),
+            Binary(
+                op: Mul,
+                left: "#6",
+                right: "#7",
+            ),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Property(3),
+            Binary(
+                op: Mul,
+                left: "#9",
+                right: "#10",
+            ),
+            Property(3),
+            Binary(
+                op: Add,
+                left: "#11",
+                right: "#12",
+            ),
+            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+            Literal(Scalar(Float(0.7))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.3))),
+            Binary(
+                op: Mul,
+                left: "#16",
+                right: "#17",
+            ),
+            Binary(
+                op: Add,
+                left: "#15",
+                right: "#18",
+            ),
+            Binary(
+                op: Mul,
+                left: "#14",
+                right: "#19",
+            ),
+            Property(4),
+            Binary(
+                op: Mul,
+                left: "#20",
+                right: "#21",
+            ),
+            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+            Literal(Scalar(Float(3.0))),
+            BuiltIn((
+                operator: Time,
+            )),
+            Binary(
+                op: Mul,
+                left: "#24",
+                right: "#25",
+            ),
+            Attribute((
+                attr: "lifetime",
+            )),
+            Binary(
+                op: Add,
+                left: "#26",
+                right: "#27",
+            ),
+            Unary(
+                op: Sin,
+                expr: "#28",
+            ),
+            Binary(
+                op: Mul,
+                left: "#23",
+                right: "#29",
+            ),
+            Property(2),
+            Binary(
+                op: Mul,
+                left: "#30",
+                right: "#31",
+            ),
+            Binary(
+                op: Add,
+                left: "#22",
+                right: "#32",
+            ),
+            Literal(Scalar(Float(0.3))),
+        ],
+        properties: [
         (
             name: "lin_accel",
             default_value: Scalar(Float(300.0)),
@@ -124,218 +219,9 @@
             name: "vel_y",
             default_value: Scalar(Float(2.0)),
         ),
-    ],
-    motion_integration: PostUpdate,
-    module: (
-        expressions: [
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 1065353216, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 2,
-                ),
-                right: (
-                    index: 3,
-                ),
-            ),
-            Literal((
-                value: Scalar(Float(32.0)),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 6,
-                ),
-                right: (
-                    index: 7,
-                ),
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 9,
-                ),
-                right: (
-                    index: 10,
-                ),
-            ),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Add,
-                left: (
-                    index: 11,
-                ),
-                right: (
-                    index: 12,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 1065353216, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(0.7)),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.3)),
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 16,
-                ),
-                right: (
-                    index: 17,
-                ),
-            ),
-            Binary(
-                op: Add,
-                left: (
-                    index: 15,
-                ),
-                right: (
-                    index: 18,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 14,
-                ),
-                right: (
-                    index: 19,
-                ),
-            ),
-            Property((
-                property_name: "vel_y",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 20,
-                ),
-                right: (
-                    index: 21,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (1065353216, 0, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(3.0)),
-            )),
-            BuiltIn((
-                operator: Time,
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 24,
-                ),
-                right: (
-                    index: 25,
-                ),
-            ),
-            Attribute((
-                attr: "lifetime",
-            )),
-            Binary(
-                op: Add,
-                left: (
-                    index: 26,
-                ),
-                right: (
-                    index: 27,
-                ),
-            ),
-            Unary(
-                op: Sin,
-                expr: (
-                    index: 28,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 23,
-                ),
-                right: (
-                    index: 29,
-                ),
-            ),
-            Property((
-                property_name: "vel_x",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 30,
-                ),
-                right: (
-                    index: 31,
-                ),
-            ),
-            Binary(
-                op: Add,
-                left: (
-                    index: 22,
-                ),
-                right: (
-                    index: 32,
-                ),
-            ),
-            Literal((
-                value: Scalar(Float(0.3)),
-            )),
         ],
+        texture_layout: (layout: []),
     ),
     alpha_mode: Blend,
+    mesh: None,
 )

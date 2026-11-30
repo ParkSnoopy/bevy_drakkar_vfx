@@ -158,17 +158,18 @@ impl Inspector for SpawnerInspector
         let period = self.period.read(cx).get_value(cx);
 
         // Adjust values based on spawner type
-        let (adjusted_spawn_time, adjusted_period) = match self.current_type {
-            SpawnerType::Once => (0.0, 1000.0),
-            SpawnerType::Burst => (0.0, period),
-            SpawnerType::Rate => (1.0, 1.0),
-            SpawnerType::Custom => (spawn_time, period),
+        let (adjusted_spawn_time, adjusted_period, cycle_count) = match self.current_type {
+            SpawnerType::Once => (0.0, 0.0, 1),
+            SpawnerType::Burst => (0.0, period.max(0.01), 0),
+            SpawnerType::Rate => (1.0, 1.0, 0),
+            SpawnerType::Custom => (spawn_time, period.max(0.01), 0),
         };
 
         SpawnerData {
             num_particles,
             spawn_time: adjusted_spawn_time,
             period: adjusted_period,
+            cycle_count,
             starts_active,
             starts_immediately,
         }
@@ -179,7 +180,7 @@ impl SpawnerInspector
 {
     fn determine_spawner_type(data: &SpawnerData) -> SpawnerType
     {
-        if data.period.is_infinite() {
+        if data.cycle_count == 1 || data.period.is_infinite() {
             SpawnerType::Once
         } else if data.spawn_time < f32::EPSILON && data.period > 0.0 {
             SpawnerType::Burst
@@ -277,6 +278,7 @@ pub struct SpawnerData
     pub num_particles:      f32,
     pub spawn_time:         f32,
     pub period:             f32,
+    pub cycle_count:        u32,
     pub starts_active:      bool,
     pub starts_immediately: bool,
 }

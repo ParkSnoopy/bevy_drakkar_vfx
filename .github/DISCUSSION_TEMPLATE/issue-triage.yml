@@ -50,7 +50,7 @@ body:
   - type: textarea
     attributes:
       label: Drakkar Version
-      description: Paste the output of `drakkar-vfx --version`.
+      description: Paste the output of `bevy-drakkar-vfx --version`.
       placeholder: |
         Drakkar VFX 0.1.0-dev
         Build Information:

@@ -1,48 +1,52 @@
 // ====================
 // Bevy stuff.
 // ====================
-use bevy::core_pipeline::bloom::BloomSettings;
-use bevy::core_pipeline::clear_color::ClearColorConfig;
+use bevy::app::AppExit;
+use bevy::asset::RenderAssetUsages;
+use bevy::camera::{ClearColorConfig, Hdr, ScalingMode};
 use bevy::core_pipeline::tonemapping::Tonemapping;
-use bevy::gizmos::prelude::Gizmos;
+use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
+use bevy::input::mouse::MouseWheel;
 use bevy::log::LogPlugin;
+use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::picking::hover::Hovered;
+use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
-use bevy::render::camera::ScalingMode;
-use bevy::render::mesh::shape;
-use bevy::render::render_resource::WgpuFeatures;
-use bevy::render::settings::WgpuSettings;
-use bevy::sprite::MaterialMesh2dBundle;
-use bevy::ui::Val;
+use bevy::render::settings::{RenderCreation, WgpuFeatures, WgpuSettings};
+use bevy::ui::{BackgroundColor as UiBackgroundColor, BorderColor, Pressed, Val};
+use bevy::ui_widgets::{Activate, Button as UiButton, observe};
 use bevy::window::WindowResolution;
 // ====================
 // Particles.
 // ====================
+use bevy_hanabi::graph::{Expr, ScalarValue, Value};
 use bevy_hanabi::{
+    ConformToSphereModifier,
     EffectAsset,
     EffectSpawner,
-    ForceFieldModifier,
+    HanabiMainCamera,
     HanabiPlugin,
     ParticleEffect,
-    ParticleEffectBundle,
+    VectorType,
 };
 
 // ====================
 // Editor.
 // ====================
+use crate::shared::proto::deserialize_effect_asset;
 use crate::viewer::server::{ServerPlugin, ViewerCommandEvent};
+
 const DEFAULT_FONT: &str = crate::common::VIEWER_FONT;
+const PIXELS_PER_UNIT: f32 = 3.0;
 
 /// Component to track force field sources for gizmo rendering
 #[derive(Component)]
 pub struct ForceFieldSource
 {
-    pub position:          Vec3,
-    pub max_radius:        f32,
-    pub min_radius:        f32,
-    pub mass:              f32,
-    pub force_exponent:    f32,
-    pub conform_to_sphere: bool,
+    pub origin:         Vec3,
+    pub radius:         f32,
+    pub influence_dist: f32,
 }
 
 /// Component to mark force field gizmo entities
@@ -72,19 +76,22 @@ pub fn viewer_main()
                     filter: "wgpu=error,naga=warn".to_string(),
                     ..default()
                 })
-                .set(RenderPlugin { wgpu_settings })
+                .set(RenderPlugin {
+                    render_creation: RenderCreation::Automatic(Box::new(wgpu_settings)),
+                    ..default()
+                })
                 .set(WindowPlugin {
                     primary_window: Some(Window {
                         title: "Drakkar VFX :: Viewer".to_string(),
                         position: WindowPosition::Automatic,
-                        resolution: WindowResolution::new(800.0, 800.0),
+                        resolution: WindowResolution::new(800, 800),
                         ..default()
                     }),
                     ..default()
                 }),
         )
         .add_plugins(HanabiPlugin)
-        .add_plugins(bevy::diagnostic::FrameTimeDiagnosticsPlugin)
+        .add_plugins(FrameTimeDiagnosticsPlugin::default())
         .add_plugins(ServerPlugin)
         .init_resource::<CameraController>()
         .init_resource::<ViewerSettings>()
@@ -103,9 +110,8 @@ pub fn viewer_main()
                 sys_update_grid,
                 sys_handle_server_commands,
                 sys_update_background,
-                sys_handle_buttons,
                 sys_button_hover_effects,
-                bevy::window::close_on_esc,
+                sys_close_on_esc,
             ),
         )
         .add_systems(Update, sys_render_force_field_gizmos)
@@ -140,28 +146,24 @@ pub enum ButtonType
     Grid,
 }
 
-#[derive(Resource)]
+#[derive(Resource, Default)]
 pub struct ViewerState
 {
     pub has_asset:     bool,
     pub error_message: Option<String>,
 }
 
-impl Default for ViewerState
+fn sys_close_on_esc(kb: Res<ButtonInput<KeyCode>>, mut exit: MessageWriter<AppExit>)
 {
-    fn default() -> Self
-    {
-        Self {
-            has_asset:     false,
-            error_message: None,
-        }
+    if kb.just_pressed(KeyCode::Escape) {
+        exit.write(AppExit::Success);
     }
 }
 
 fn sys_camera_controller_system(
-    kb: Res<Input<KeyCode>>,
-    mut scroll: EventReader<bevy::input::mouse::MouseWheel>,
-    mut camera_query: Query<(&mut Transform, &mut OrthographicProjection), With<Camera>>,
+    kb: Res<ButtonInput<KeyCode>>,
+    mut scroll: MessageReader<MouseWheel>,
+    mut camera_query: Query<(&mut Transform, &mut Projection), With<Camera>>,
     mut camera_controller: ResMut<CameraController>,
     time: Res<Time>,
 )
@@ -171,31 +173,31 @@ fn sys_camera_controller_system(
     const SMOOTHING_FACTOR: f32 = 8.0;
 
     let mut dir = Vec2::ZERO;
-    if kb.pressed(KeyCode::W) || kb.pressed(KeyCode::Up) {
+    if kb.pressed(KeyCode::KeyW) || kb.pressed(KeyCode::ArrowUp) {
         dir.y += 1.0;
     }
-    if kb.pressed(KeyCode::S) || kb.pressed(KeyCode::Down) {
+    if kb.pressed(KeyCode::KeyS) || kb.pressed(KeyCode::ArrowDown) {
         dir.y -= 1.0;
     }
-    if kb.pressed(KeyCode::A) || kb.pressed(KeyCode::Left) {
+    if kb.pressed(KeyCode::KeyA) || kb.pressed(KeyCode::ArrowLeft) {
         dir.x -= 1.0;
     }
-    if kb.pressed(KeyCode::D) || kb.pressed(KeyCode::Right) {
+    if kb.pressed(KeyCode::KeyD) || kb.pressed(KeyCode::ArrowRight) {
         dir.x += 1.0;
     }
 
     if dir.length() > 0.0 {
         dir = dir.normalize();
         let zoom = camera_controller.zoom;
-        camera_controller.position += dir * CAMERA_SPEED * zoom * time.delta_seconds();
+        camera_controller.position += dir * CAMERA_SPEED * zoom * time.delta_secs();
     }
 
     let mut zoom_delta = 0.0;
-    if kb.pressed(KeyCode::Q) {
-        zoom_delta += ZOOM_SPEED * time.delta_seconds();
+    if kb.pressed(KeyCode::KeyQ) {
+        zoom_delta += ZOOM_SPEED * time.delta_secs();
     }
-    if kb.pressed(KeyCode::E) {
-        zoom_delta -= ZOOM_SPEED * time.delta_seconds();
+    if kb.pressed(KeyCode::KeyE) {
+        zoom_delta -= ZOOM_SPEED * time.delta_secs();
     }
 
     if zoom_delta != 0.0 {
@@ -205,39 +207,41 @@ fn sys_camera_controller_system(
             .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
     }
 
-    for wheel in scroll.iter() {
-        let zoom_delta = wheel.y * ZOOM_SPEED * time.delta_seconds();
+    for wheel in scroll.read() {
+        let zoom_delta = wheel.y * ZOOM_SPEED * time.delta_secs();
         camera_controller.zoom *= (1.0_f32 - zoom_delta).max(0.1);
         camera_controller.zoom = camera_controller
             .zoom
             .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
     }
 
-    if let Ok((mut camera_transform, mut projection)) = camera_query.get_single_mut() {
+    if let Ok((mut camera_transform, mut projection)) = camera_query.single_mut() {
         let target = camera_controller.position.extend(0.0);
         let current = camera_transform.translation;
-        let smoothed = current.lerp(target, SMOOTHING_FACTOR * time.delta_seconds());
+        let smoothed = current.lerp(target, SMOOTHING_FACTOR * time.delta_secs());
         camera_transform.translation = smoothed;
-        projection.scale = camera_controller.zoom;
+        if let Projection::Orthographic(ref mut ortho) = *projection {
+            ortho.scale = camera_controller.zoom / PIXELS_PER_UNIT;
+        }
     }
 }
 
 fn sys_input_system(
-    kb: Res<Input<KeyCode>>,
+    kb: Res<ButtonInput<KeyCode>>,
     mut viewer_settings: ResMut<ViewerSettings>,
     mut camera_controller: ResMut<CameraController>,
 )
 {
-    if kb.just_pressed(KeyCode::G) {
+    if kb.just_pressed(KeyCode::KeyG) {
         viewer_settings.show_grid = !viewer_settings.show_grid;
     }
-    if kb.just_pressed(KeyCode::B) {
+    if kb.just_pressed(KeyCode::KeyB) {
         viewer_settings.show_bbox = !viewer_settings.show_bbox;
     }
-    if kb.just_pressed(KeyCode::I) {
+    if kb.just_pressed(KeyCode::KeyI) {
         viewer_settings.show_stats = !viewer_settings.show_stats;
     }
-    if kb.just_pressed(KeyCode::R) {
+    if kb.just_pressed(KeyCode::KeyR) {
         camera_controller.position = Vec2::ZERO;
         camera_controller.zoom = 1.0;
     }
@@ -249,17 +253,16 @@ fn sys_particle_stats(
     particle_query: Query<(Entity, &EffectSpawner)>,
 )
 {
-    let current_time = time.elapsed_seconds_f64();
-    let delta_time = time.delta_seconds();
+    let current_time = time.elapsed_secs_f64();
+    let delta_time = time.delta_secs();
 
     particle_stats.particle_count = 0;
     particle_stats.bbox_size = Vec2::new(32.0, 32.0);
 
     if let Some((_entity, spawner)) = particle_query.iter().next() {
         // TODO: update particle count
-        let spawn_count = spawner.spawn_count();
-        let spawner_config = spawner.spawner();
-        if spawner_config.is_once() {
+        let spawn_count = spawner.spawn_count;
+        if spawner.settings.is_once() {
             particle_stats.spawner_type = "Once".to_string();
         } else {
             particle_stats.spawner_type = "Rate".to_string();
@@ -278,53 +281,51 @@ fn sys_ui_text(
     particle_stats: Res<ParticleStats>,
     viewer_state: Res<ViewerState>,
     time: Res<Time>,
-    diagnostics: Res<bevy::diagnostic::DiagnosticsStore>,
+    diagnostics: Res<DiagnosticsStore>,
     mut ui_text_query: Query<(&mut Text, &UiText)>,
 )
 {
     for (mut text, ui_text) in ui_text_query.iter_mut() {
-        match ui_text {
+        let value = match ui_text {
             UiText::ParticleCount => {
-                text.sections[0].value = if viewer_settings.show_stats && viewer_state.has_asset {
+                if viewer_settings.show_stats && viewer_state.has_asset {
                     format!("Particles: {}", particle_stats.particle_count)
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::SpawnerInfo => {
-                text.sections[0].value = if viewer_settings.show_stats && viewer_state.has_asset {
+                if viewer_settings.show_stats && viewer_state.has_asset {
                     format!(
                         "Spawner: {} | Total: {}",
                         particle_stats.spawner_type, particle_stats.total_spawned
                     )
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::TimingInfo => {
-                text.sections[0].value = if viewer_settings.show_stats && viewer_state.has_asset {
-                    let current_time = time.elapsed_seconds_f64();
+                if viewer_settings.show_stats && viewer_state.has_asset {
+                    let current_time = time.elapsed_secs_f64();
                     let sin_time = current_time.sin();
                     format!("Time: {:.1}s | Sin(time): {:.3}", current_time, sin_time)
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::Bbox => {
-                text.sections[0].value = if viewer_settings.show_bbox && viewer_state.has_asset {
+                if viewer_settings.show_bbox && viewer_state.has_asset {
                     format!(
                         "BBox: {:.1}x{:.1}",
                         particle_stats.bbox_size.x, particle_stats.bbox_size.y
                     )
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::Fps => {
-                text.sections[0].value = if viewer_settings.show_stats {
-                    if let Some(fps) =
-                        diagnostics.get(bevy::diagnostic::FrameTimeDiagnosticsPlugin::FPS)
-                    {
+                if viewer_settings.show_stats {
+                    if let Some(fps) = diagnostics.get(&FrameTimeDiagnosticsPlugin::FPS) {
                         if let Some(value) = fps.smoothed() {
                             format!("FPS: {:.1}", value)
                         } else {
@@ -335,30 +336,29 @@ fn sys_ui_text(
                     }
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::Controls => {
-                text.sections[0].value =
-                    "WASD: Move | Q/E: Zoom | G: Grid | B: BBox | I: Info & Stats | R: Reset | Esc: Exit"
-                        .to_string();
+                "WASD: Move | Q/E: Zoom | G: Grid | B: BBox | I: Info & Stats | R: Reset | Esc: Exit"
+                    .to_string()
             }
             UiText::EmptyState => {
-                text.sections[0].value = if !viewer_state.has_asset
-                    && viewer_state.error_message.is_none()
-                {
-                    "No particle effect loaded.\nOpen a .hanabi file from the editor to view it here.".to_string()
+                if !viewer_state.has_asset && viewer_state.error_message.is_none() {
+                    "No particle effect loaded.\nOpen a .hanabi file from the editor to view it here."
+                        .to_string()
                 } else {
                     String::new()
-                };
+                }
             }
             UiText::ErrorState => {
-                text.sections[0].value = if let Some(ref error) = viewer_state.error_message {
+                if let Some(ref error) = viewer_state.error_message {
                     format!("Error loading effect:\n{}", error)
                 } else {
                     String::new()
-                };
+                }
             }
-        }
+        };
+        **text = value;
     }
 }
 
@@ -383,7 +383,7 @@ fn sys_update_grid(
 }
 
 fn sys_handle_server_commands(
-    mut events: EventReader<ViewerCommandEvent>,
+    mut events: MessageReader<ViewerCommandEvent>,
     mut cmds: Commands,
     mut effects: ResMut<Assets<EffectAsset>>,
     mut viewer_state: ResMut<ViewerState>,
@@ -391,12 +391,12 @@ fn sys_handle_server_commands(
     query_force_fields: Query<Entity, With<ForceFieldSource>>,
 )
 {
-    for event in events.iter() {
+    for event in events.read() {
         match event {
             ViewerCommandEvent::OpenAsset { asset } => {
                 let mut asset = asset.clone();
-                if asset.spawner.period.single() > 3.0 {
-                    asset.spawner.period = 1.0.into();
+                if asset.spawner.period().range()[0] > 3.0 {
+                    asset.spawner.set_period(1.0.into());
                 }
 
                 spawn_effect(
@@ -412,10 +412,10 @@ fn sys_handle_server_commands(
 
             ViewerCommandEvent::OpenAssetFile { path: file_path } => {
                 match std::fs::read_to_string(file_path) {
-                    Ok(content) => match ron::from_str::<EffectAsset>(&content) {
+                    Ok(content) => match deserialize_effect_asset(&content) {
                         Ok(mut effect) => {
-                            if effect.spawner.period.single() > 3.0 {
-                                effect.spawner.period = 1.0.into();
+                            if effect.spawner.period().range()[0] > 3.0 {
+                                effect.spawner.set_period(1.0.into());
                             }
 
                             spawn_effect(
@@ -445,6 +445,32 @@ fn sys_handle_server_commands(
     }
 }
 
+fn literal_vec3(module: &bevy_hanabi::Module, handle: bevy_hanabi::ExprHandle) -> Vec3
+{
+    match module.get(handle) {
+        Some(Expr::Literal(lit)) => match lit.value {
+            Value::Vector(vector) if vector.vector_type() == VectorType::VEC3F => {
+                let values = vector.get_all::<f32>();
+                Vec3::new(values[0], values[1], values[2])
+            }
+            _ => Vec3::ZERO,
+        },
+        _ => Vec3::ZERO,
+    }
+}
+
+fn literal_f32(module: &bevy_hanabi::Module, handle: bevy_hanabi::ExprHandle) -> f32
+{
+    match module.get(handle) {
+        Some(Expr::Literal(lit)) => match lit.value {
+            Value::Scalar(ScalarValue::Float(f)) => f,
+            Value::Scalar(ScalarValue::Int(i)) => i as f32,
+            _ => 0.0,
+        },
+        _ => 0.0,
+    }
+}
+
 fn spawn_effect(
     cmds: &mut Commands,
     effects: &mut Assets<EffectAsset>,
@@ -453,7 +479,6 @@ fn spawn_effect(
     query_force_fields: &Query<Entity, With<ForceFieldSource>>,
 )
 {
-    effects.clear();
     for entity in query_effects.iter() {
         cmds.entity(entity).despawn();
     }
@@ -462,32 +487,30 @@ fn spawn_effect(
     }
     let handle = effects.add(asset.clone());
     cmds.spawn((
-        ParticleEffectBundle {
-            effect: ParticleEffect::new(handle).with_z_layer_2d(Some(0.0)),
-            transform: Transform::from_xyz(0.0, 0.0, 0.0),
-            visibility: Visibility::Visible,
-            ..Default::default()
-        },
+        ParticleEffect::new(handle),
+        Transform::from_xyz(0.0, 0.0, 0.0),
+        Visibility::Visible,
         ParticleEffectEntity,
     ));
-    for modifier in &asset.update_modifiers {
-        if let Some(force_field_modifier) = modifier.as_any().downcast_ref::<ForceFieldModifier>() {
-            for source in &force_field_modifier.sources {
-                if source.mass > 0.0 {
-                    cmds.spawn((
-                        ForceFieldSource {
-                            position:          source.position,
-                            max_radius:        source.max_radius,
-                            min_radius:        source.min_radius,
-                            mass:              source.mass,
-                            force_exponent:    source.force_exponent,
-                            conform_to_sphere: source.conform_to_sphere,
-                        },
-                        Transform::from_translation(source.position),
-                        Visibility::Visible,
-                    ));
-                }
-            }
+
+    let module = asset.module();
+    for modifier in asset.update_modifiers() {
+        if let Some(conform) = modifier
+            .as_reflect()
+            .downcast_ref::<ConformToSphereModifier>()
+        {
+            let origin = literal_vec3(module, conform.origin);
+            let radius = literal_f32(module, conform.radius);
+            let influence_dist = literal_f32(module, conform.influence_dist);
+            cmds.spawn((
+                ForceFieldSource {
+                    origin,
+                    radius,
+                    influence_dist,
+                },
+                Transform::from_translation(origin),
+                Visibility::Visible,
+            ));
         }
     }
 }
@@ -500,130 +523,162 @@ fn sys_setup(
 )
 {
     let projection = OrthographicProjection {
-        scale: 1.0,
+        scale: 1.0 / PIXELS_PER_UNIT,
         near: -200.0,
         far: 200.0,
-        scaling_mode: ScalingMode::WindowSize(3.0),
-        ..Default::default()
+        scaling_mode: ScalingMode::WindowSize,
+        ..OrthographicProjection::default_2d()
     };
     cmds.spawn((
-        Camera2dBundle {
-            transform: Transform::from_translation(Vec3::new(0., 0., 0.)),
-            projection: projection.clone(),
-            camera: Camera {
-                hdr: true,
-                ..default()
-            },
-            camera_2d: Camera2d {
-                clear_color: ClearColorConfig::Custom(Color::rgb_u8(4, 4, 10)),
-                ..default()
-            },
-            tonemapping: Tonemapping::None,
+        Camera2d,
+        HanabiMainCamera,
+        Hdr,
+        Camera {
+            clear_color: ClearColorConfig::Custom(Color::srgb_u8(4, 4, 10)),
             ..default()
         },
-        BloomSettings::default(),
-        UiCameraConfig { show_ui: true },
+        Projection::Orthographic(projection),
+        Transform::from_translation(Vec3::ZERO),
+        Tonemapping::Linear,
+        Bloom::default(),
     ));
     setup_ui(&mut cmds, &asset_server);
     setup_grid(&mut cmds, &mut meshes, &mut materials, &asset_server);
 }
 
+fn on_button_activate(
+    activate: On<Activate>,
+    buttons: Query<&ButtonType>,
+    mut background_color: ResMut<BackgroundColor>,
+    mut viewer_settings: ResMut<ViewerSettings>,
+)
+{
+    let Ok(button_type) = buttons.get(activate.entity) else {
+        return;
+    };
+    match button_type {
+        ButtonType::DarkBackground => *background_color = BackgroundColor::dark(),
+        ButtonType::LightBackground => *background_color = BackgroundColor::light(),
+        ButtonType::Gizmos => viewer_settings.show_bbox = !viewer_settings.show_bbox,
+        ButtonType::Grid => viewer_settings.show_grid = !viewer_settings.show_grid,
+    }
+}
+
 fn setup_ui(cmds: &mut Commands, asset_server: &AssetServer)
 {
-    let text_style = TextStyle {
-        font_size: 14.0,
-        color: Color::rgba(0.8, 0.8, 0.8, 0.6),
-        font: asset_server.load(DEFAULT_FONT),
-        ..default()
-    };
+    let font_handle: Handle<Font> = asset_server.load(DEFAULT_FONT);
 
-    let text_style_small = TextStyle {
-        font_size: 10.0,
-        color: Color::rgba(0.8, 0.8, 0.8, 1.0),
-        font: asset_server.load(DEFAULT_FONT),
+    let text_font = TextFont {
+        font: font_handle.clone().into(),
+        font_size: FontSize::Px(14.0),
         ..default()
     };
+    let text_color = TextColor(Color::srgba(0.8, 0.8, 0.8, 0.6));
 
-    let empty_state_style = TextStyle {
-        font_size: 16.0,
-        color: Color::rgba(0.6, 0.6, 0.6, 0.8),
-        font: asset_server.load(DEFAULT_FONT),
+    let text_font_small = TextFont {
+        font: font_handle.clone().into(),
+        font_size: FontSize::Px(10.0),
         ..default()
     };
+    let text_color_small = TextColor(Color::srgba(0.8, 0.8, 0.8, 1.0));
 
-    let error_state_style = TextStyle {
-        font_size: 14.0,
-        color: Color::rgba(1.0, 0.3, 0.3, 0.9),
-        font: asset_server.load(DEFAULT_FONT),
+    let empty_state_font = TextFont {
+        font: font_handle.clone().into(),
+        font_size: FontSize::Px(16.0),
         ..default()
     };
+    let empty_state_color = TextColor(Color::srgba(0.6, 0.6, 0.6, 0.8));
+
+    let error_state_font = TextFont {
+        font: font_handle.clone().into(),
+        font_size: FontSize::Px(14.0),
+        ..default()
+    };
+    let error_state_color = TextColor(Color::srgba(1.0, 0.3, 0.3, 0.9));
 
     cmds.spawn((
-        TextBundle::from_section("Particles: 0", text_style.clone()).with_style(Style {
+        Text::new("Particles: 0"),
+        text_font.clone(),
+        text_color,
+        Node {
             position_type: PositionType::Absolute,
             left: Val::Px(10.0),
             top: Val::Px(10.0),
             ..default()
-        }),
+        },
         UiText::ParticleCount,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("BBox: 0x0", text_style.clone()).with_style(Style {
+        Text::new("BBox: 0x0"),
+        text_font.clone(),
+        text_color,
+        Node {
             position_type: PositionType::Absolute,
             left: Val::Px(10.0),
             top: Val::Px(30.0),
             ..default()
-        }),
+        },
         UiText::Bbox,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("Spawner: Rate | Total: 0", text_style.clone()).with_style(
-            Style {
-                position_type: PositionType::Absolute,
-                left: Val::Px(10.0),
-                top: Val::Px(50.0),
-                ..default()
-            },
-        ),
+        Text::new("Spawner: Rate | Total: 0"),
+        text_font.clone(),
+        text_color,
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(10.0),
+            top: Val::Px(50.0),
+            ..default()
+        },
         UiText::SpawnerInfo,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("Time: 0.0s | Sin(time): 0.000", text_style.clone()).with_style(
-            Style {
-                position_type: PositionType::Absolute,
-                left: Val::Px(10.0),
-                top: Val::Px(70.0),
-                ..default()
-            },
-        ),
+        Text::new("Time: 0.0s | Sin(time): 0.000"),
+        text_font.clone(),
+        text_color,
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Px(10.0),
+            top: Val::Px(70.0),
+            ..default()
+        },
         UiText::TimingInfo,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("FPS: --", text_style).with_style(Style {
+        Text::new("FPS: --"),
+        text_font.clone(),
+        text_color,
+        Node {
             position_type: PositionType::Absolute,
             right: Val::Px(10.0),
             top: Val::Px(10.0),
             ..default()
-        }),
+        },
         UiText::Fps,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("Controls:", text_style_small).with_style(Style {
+        Text::new("Controls:"),
+        text_font_small,
+        text_color_small,
+        Node {
             position_type: PositionType::Absolute,
             left: Val::Px(10.0),
             bottom: Val::Px(10.0),
             ..default()
-        }),
+        },
         UiText::Controls,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("No effect loaded", empty_state_style).with_style(Style {
+        Text::new("No effect loaded"),
+        empty_state_font,
+        empty_state_color,
+        Node {
             position_type: PositionType::Absolute,
             left: Val::Px(20.0),
             right: Val::Px(20.0),
@@ -632,12 +687,15 @@ fn setup_ui(cmds: &mut Commands, asset_server: &AssetServer)
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             ..default()
-        }),
+        },
         UiText::EmptyState,
     ));
 
     cmds.spawn((
-        TextBundle::from_section("", error_state_style).with_style(Style {
+        Text::new(""),
+        error_state_font,
+        error_state_color,
+        Node {
             position_type: PositionType::Absolute,
             left: Val::Px(20.0),
             right: Val::Px(20.0),
@@ -646,133 +704,62 @@ fn setup_ui(cmds: &mut Commands, asset_server: &AssetServer)
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
             ..default()
-        }),
+        },
         UiText::ErrorState,
     ));
 
-    cmds.spawn((
-        ButtonBundle {
-            style: Style {
-                position_type: PositionType::Absolute,
-                width: Val::Px(60.0),
-                height: Val::Px(25.0),
-                right: Val::Px(80.0),
-                bottom: Val::Px(10.0),
-                border: UiRect::all(Val::Px(1.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            background_color: Color::rgb_u8(54, 57, 64).into(),
-            border_color: Color::rgb_u8(100, 100, 100).into(),
-            ..default()
-        },
-        ButtonType::LightBackground,
-    ))
-    .with_children(|parent| {
-        parent.spawn(TextBundle::from_section(
+    let buttons = [
+        (
             "Gray",
-            TextStyle {
-                font_size: 14.0,
-                color: Color::WHITE,
-                font: asset_server.load(DEFAULT_FONT),
-                ..default()
-            },
-        ));
-    });
-
-    cmds.spawn((
-        ButtonBundle {
-            style: Style {
-                position_type: PositionType::Absolute,
-                width: Val::Px(60.0),
-                height: Val::Px(25.0),
-                right: Val::Px(10.0),
-                bottom: Val::Px(10.0),
-                border: UiRect::all(Val::Px(1.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            background_color: Color::rgb_u8(50, 50, 50).into(),
-            border_color: Color::rgb_u8(100, 100, 100).into(),
-            ..default()
-        },
-        ButtonType::DarkBackground,
-    ))
-    .with_children(|parent| {
-        parent.spawn(TextBundle::from_section(
+            80.0,
+            Color::srgb_u8(54, 57, 64),
+            ButtonType::LightBackground,
+        ),
+        (
             "Dark",
-            TextStyle {
-                font_size: 14.0,
-                color: Color::WHITE,
-                font: asset_server.load(DEFAULT_FONT),
-                ..default()
-            },
-        ));
-    });
-
-    cmds.spawn((
-        ButtonBundle {
-            style: Style {
-                position_type: PositionType::Absolute,
-                width: Val::Px(60.0),
-                height: Val::Px(25.0),
-                right: Val::Px(150.0),
-                bottom: Val::Px(10.0),
-                border: UiRect::all(Val::Px(1.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            background_color: Color::rgb_u8(60, 60, 60).into(),
-            border_color: Color::rgb_u8(100, 100, 100).into(),
-            ..default()
-        },
-        ButtonType::Gizmos,
-    ))
-    .with_children(|parent| {
-        parent.spawn(TextBundle::from_section(
+            10.0,
+            Color::srgb_u8(50, 50, 50),
+            ButtonType::DarkBackground,
+        ),
+        (
             "Gizmos",
-            TextStyle {
-                font_size: 14.0,
-                color: Color::WHITE,
-                font: asset_server.load(DEFAULT_FONT),
-                ..default()
-            },
-        ));
-    });
+            150.0,
+            Color::srgb_u8(60, 60, 60),
+            ButtonType::Gizmos,
+        ),
+        ("Grid", 220.0, Color::srgb_u8(60, 60, 60), ButtonType::Grid),
+    ];
 
-    cmds.spawn((
-        ButtonBundle {
-            style: Style {
+    for (label, right, bg_color, button_type) in buttons {
+        cmds.spawn((
+            UiButton,
+            Hovered::default(),
+            Node {
                 position_type: PositionType::Absolute,
                 width: Val::Px(60.0),
                 height: Val::Px(25.0),
-                right: Val::Px(220.0),
+                right: Val::Px(right),
                 bottom: Val::Px(10.0),
                 border: UiRect::all(Val::Px(1.0)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             },
-            background_color: Color::rgb_u8(60, 60, 60).into(),
-            border_color: Color::rgb_u8(100, 100, 100).into(),
-            ..default()
-        },
-        ButtonType::Grid,
-    ))
-    .with_children(|parent| {
-        parent.spawn(TextBundle::from_section(
-            "Grid",
-            TextStyle {
-                font_size: 14.0,
-                color: Color::WHITE,
-                font: asset_server.load(DEFAULT_FONT),
-                ..default()
-            },
+            UiBackgroundColor(bg_color),
+            BorderColor::all(Color::srgb_u8(100, 100, 100)),
+            button_type,
+            observe(on_button_activate),
+            children![(
+                Text::new(label),
+                TextFont {
+                    font: font_handle.clone().into(),
+                    font_size: FontSize::Px(14.0),
+                    ..default()
+                },
+                TextColor(Color::WHITE),
+            )],
         ));
-    });
+    }
 }
 
 fn setup_grid(
@@ -782,12 +769,12 @@ fn setup_grid(
     asset_server: &AssetServer,
 )
 {
-    let grid_material = materials.add(ColorMaterial::from(Color::rgba(0.3, 0.3, 0.3, 0.2)));
-    let sub_grid_material = materials.add(ColorMaterial::from(Color::rgba(0.2, 0.2, 0.2, 0.15)));
-    let line_mesh = meshes.add(Mesh::from(shape::Quad::new(Vec2::new(0.5, 2000.0))));
-    let line_mesh_h = meshes.add(Mesh::from(shape::Quad::new(Vec2::new(2000.0, 0.5))));
-    let sub_line_mesh = meshes.add(Mesh::from(shape::Quad::new(Vec2::new(0.25, 2000.0))));
-    let sub_line_mesh_h = meshes.add(Mesh::from(shape::Quad::new(Vec2::new(2000.0, 0.25))));
+    let grid_material = materials.add(ColorMaterial::from(Color::srgba(0.3, 0.3, 0.3, 0.2)));
+    let sub_grid_material = materials.add(ColorMaterial::from(Color::srgba(0.2, 0.2, 0.2, 0.15)));
+    let line_mesh = meshes.add(Rectangle::new(0.5, 2000.0));
+    let line_mesh_h = meshes.add(Rectangle::new(2000.0, 0.5));
+    let sub_line_mesh = meshes.add(Rectangle::new(0.25, 2000.0));
+    let sub_line_mesh_h = meshes.add(Rectangle::new(2000.0, 0.25));
     let grid_size = 32.0;
     let subdivisions = 4;
     let small_grid_size = grid_size / subdivisions as f32;
@@ -795,13 +782,10 @@ fn setup_grid(
     let mut x = -range;
     while x <= range {
         cmds.spawn((
-            MaterialMesh2dBundle {
-                mesh: line_mesh.clone().into(),
-                material: grid_material.clone(),
-                transform: Transform::from_xyz(x, 0.0, -1.0),
-                visibility: Visibility::Hidden,
-                ..default()
-            },
+            Mesh2d(line_mesh.clone()),
+            MeshMaterial2d(grid_material.clone()),
+            Transform::from_xyz(x, 0.0, -1.0),
+            Visibility::Hidden,
             GridLine,
         ));
         x += grid_size;
@@ -809,13 +793,10 @@ fn setup_grid(
     let mut y = -range;
     while y <= range {
         cmds.spawn((
-            MaterialMesh2dBundle {
-                mesh: line_mesh_h.clone().into(),
-                material: grid_material.clone(),
-                transform: Transform::from_xyz(0.0, y, -1.0),
-                visibility: Visibility::Hidden,
-                ..default()
-            },
+            Mesh2d(line_mesh_h.clone()),
+            MeshMaterial2d(grid_material.clone()),
+            Transform::from_xyz(0.0, y, -1.0),
+            Visibility::Hidden,
             GridLine,
         ));
         y += grid_size;
@@ -824,13 +805,10 @@ fn setup_grid(
     while x <= range {
         if (x / grid_size).fract().abs() > 0.01 {
             cmds.spawn((
-                MaterialMesh2dBundle {
-                    mesh: sub_line_mesh.clone().into(),
-                    material: sub_grid_material.clone(),
-                    transform: Transform::from_xyz(x, 0.0, -1.0),
-                    visibility: Visibility::Hidden,
-                    ..default()
-                },
+                Mesh2d(sub_line_mesh.clone()),
+                MeshMaterial2d(sub_grid_material.clone()),
+                Transform::from_xyz(x, 0.0, -1.0),
+                Visibility::Hidden,
                 GridLine,
             ));
         }
@@ -840,29 +818,26 @@ fn setup_grid(
     while y <= range {
         if (y / grid_size).fract().abs() > 0.01 {
             cmds.spawn((
-                MaterialMesh2dBundle {
-                    mesh: sub_line_mesh_h.clone().into(),
-                    material: sub_grid_material.clone(),
-                    transform: Transform::from_xyz(0.0, y, -1.0),
-                    visibility: Visibility::Hidden,
-                    ..default()
-                },
+                Mesh2d(sub_line_mesh_h.clone()),
+                MeshMaterial2d(sub_grid_material.clone()),
+                Transform::from_xyz(0.0, y, -1.0),
+                Visibility::Hidden,
                 GridLine,
             ));
         }
         y += small_grid_size;
     }
-    let label_text_style = TextStyle {
-        font_size: gizmo_constants::GRID_LABEL_FONT_SIZE,
-        color: Color::rgba(
-            gizmo_constants::GRID_LABEL_COLOR.0,
-            gizmo_constants::GRID_LABEL_COLOR.1,
-            gizmo_constants::GRID_LABEL_COLOR.2,
-            gizmo_constants::GRID_LABEL_COLOR.3,
-        ),
-        font: asset_server.load("Roboto.ttf"),
+    let label_font = TextFont {
+        font: asset_server.load(DEFAULT_FONT).into(),
+        font_size: FontSize::Px(gizmo_constants::GRID_LABEL_FONT_SIZE),
         ..default()
     };
+    let label_color = TextColor(Color::srgba(
+        gizmo_constants::GRID_LABEL_COLOR.0,
+        gizmo_constants::GRID_LABEL_COLOR.1,
+        gizmo_constants::GRID_LABEL_COLOR.2,
+        gizmo_constants::GRID_LABEL_COLOR.3,
+    ));
     let mut label_x = -range;
     while label_x <= range {
         let mut label_y = -range;
@@ -874,17 +849,16 @@ fn setup_grid(
                 0.0,
             );
             cmds.spawn((
-                Text2dBundle {
-                    text: Text::from_section(label_text, label_text_style.clone())
-                        .with_alignment(TextAlignment::Center),
-                    transform: Transform {
-                        translation: label_xyz,
-                        scale: Vec3::splat(0.13),
-                        ..default()
-                    },
-                    visibility: Visibility::Hidden,
+                Text2d::new(label_text),
+                label_font.clone(),
+                label_color,
+                TextLayout::justify(Justify::Center),
+                Transform {
+                    translation: label_xyz,
+                    scale: Vec3::splat(gizmo_constants::GRID_LABEL_SCALE),
                     ..default()
                 },
+                Visibility::Hidden,
                 GridLabel,
             ));
             label_y += grid_size;
@@ -1009,7 +983,7 @@ struct BboxMeshes
 /// Creates a line mesh between two 2D points
 pub fn create_line_mesh(start: Vec2, end: Vec2) -> Mesh
 {
-    let mut mesh = Mesh::new(bevy::render::render_resource::PrimitiveTopology::LineList);
+    let mut mesh = Mesh::new(PrimitiveTopology::LineList, RenderAssetUsages::default());
     let vertices = vec![[start.x, start.y, 0.0], [end.x, end.y, 0.0]];
     let indices = vec![0u32, 1u32];
     let uvs = vec![[0.0, 0.0], [1.0, 0.0]];
@@ -1017,7 +991,7 @@ pub fn create_line_mesh(start: Vec2, end: Vec2) -> Mesh
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, vertices);
     mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
     mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals);
-    mesh.set_indices(Some(bevy::render::mesh::Indices::U32(indices)));
+    mesh.insert_indices(Indices::U32(indices));
     mesh
 }
 
@@ -1034,7 +1008,7 @@ pub fn sys_update_grid_gizmos(
     if viewer_settings.show_bbox {
         if visual_bbox_query.is_empty() {
             if bbox_state.material.is_none() {
-                let line_color = Color::rgba(
+                let line_color = Color::srgba(
                     gizmo_constants::BBOX_COLOR.0,
                     gizmo_constants::BBOX_COLOR.1,
                     gizmo_constants::BBOX_COLOR.2,
@@ -1072,15 +1046,16 @@ pub fn sys_update_grid_gizmos(
                 bbox_state.meshes = Some(bbox_meshes);
             }
 
-            let material = bbox_state.material.as_ref().unwrap();
-            let meshes = bbox_state.meshes.as_ref().unwrap();
+            let Some(material) = bbox_state.material.as_ref() else {
+                return;
+            };
+            let Some(bbox_meshes) = bbox_state.meshes.as_ref() else {
+                return;
+            };
             let parent = cmds
                 .spawn((
-                    SpatialBundle::from_transform(Transform::from_xyz(
-                        0.0,
-                        0.0,
-                        gizmo_constants::BBOX_Z_ORDER,
-                    )),
+                    Transform::from_xyz(0.0, 0.0, gizmo_constants::BBOX_Z_ORDER),
+                    Visibility::default(),
                     VisualBbox {
                         min: Vec3::new(
                             -gizmo_constants::BBOX_HALF_SIZE,
@@ -1096,140 +1071,63 @@ pub fn sys_update_grid_gizmos(
                 ))
                 .id();
 
-            cmds.spawn((MaterialMesh2dBundle {
-                mesh: meshes.top.clone().into(),
-                material: material.clone(),
-                ..default()
-            },))
-                .set_parent(parent);
-
-            cmds.spawn((MaterialMesh2dBundle {
-                mesh: meshes.bottom.clone().into(),
-                material: material.clone(),
-                ..default()
-            },))
-                .set_parent(parent);
-
-            cmds.spawn((MaterialMesh2dBundle {
-                mesh: meshes.left.clone().into(),
-                material: material.clone(),
-                ..default()
-            },))
-                .set_parent(parent);
-
-            cmds.spawn((MaterialMesh2dBundle {
-                mesh: meshes.right.clone().into(),
-                material: material.clone(),
-                ..default()
-            },))
-                .set_parent(parent);
-        }
-    } else {
-        if !visual_bbox_query.is_empty() {
-            for entity in visual_bbox_query.iter() {
-                cmds.entity(entity).despawn_recursive();
+            for mesh_handle in [
+                bbox_meshes.top.clone(),
+                bbox_meshes.bottom.clone(),
+                bbox_meshes.left.clone(),
+                bbox_meshes.right.clone(),
+            ] {
+                cmds.spawn((
+                    Mesh2d(mesh_handle),
+                    MeshMaterial2d(material.clone()),
+                    ChildOf(parent),
+                ));
             }
+        }
+    } else if !visual_bbox_query.is_empty() {
+        for entity in visual_bbox_query.iter() {
+            cmds.entity(entity).despawn();
         }
     }
 }
 
 /// System to update background color based on UI button interactions
 pub fn sys_update_background(
-    mut camera_query: Query<&mut Camera2d>,
+    mut camera_query: Query<&mut Camera, With<Camera2d>>,
     background_color: Res<BackgroundColor>,
 )
 {
-    if let Ok(mut camera) = camera_query.get_single_mut() {
+    if let Ok(mut camera) = camera_query.single_mut() {
         camera.clear_color = ClearColorConfig::Custom(background_color.color);
-    }
-}
-
-/// System to handle background color button clicks
-pub fn sys_handle_buttons(
-    mut background_color: ResMut<BackgroundColor>,
-    mut viewer_settings: ResMut<ViewerSettings>,
-    button_query: Query<(&Interaction, &ButtonType), Changed<Interaction>>,
-)
-{
-    for (interaction, button_type) in button_query.iter() {
-        if *interaction == Interaction::Pressed {
-            match button_type {
-                ButtonType::DarkBackground => {
-                    *background_color = BackgroundColor::dark();
-                }
-                ButtonType::LightBackground => {
-                    *background_color = BackgroundColor::light();
-                }
-                ButtonType::Gizmos => {
-                    viewer_settings.show_bbox = !viewer_settings.show_bbox;
-                }
-                ButtonType::Grid => {
-                    viewer_settings.show_grid = !viewer_settings.show_grid;
-                }
-            }
-        }
     }
 }
 
 /// System to handle button hover effects
 pub fn sys_button_hover_effects(
-    mut button_query: Query<(&Interaction, &mut bevy::ui::BackgroundColor, &ButtonType)>,
+    mut button_query: Query<
+        (&Hovered, Has<Pressed>, &mut UiBackgroundColor, &ButtonType),
+        With<UiButton>,
+    >,
 )
 {
-    for (interaction, mut background_color, button_type) in button_query.iter_mut() {
-        match interaction {
-            Interaction::Hovered => {
-                // Lighter background color on hover
-                match button_type {
-                    ButtonType::DarkBackground => {
-                        background_color.0 = Color::rgb_u8(70, 70, 70);
-                    }
-                    ButtonType::LightBackground => {
-                        background_color.0 = Color::rgb_u8(74, 77, 84);
-                    }
-                    ButtonType::Gizmos => {
-                        background_color.0 = Color::rgb_u8(80, 80, 80);
-                    }
-                    ButtonType::Grid => {
-                        background_color.0 = Color::rgb_u8(80, 80, 80);
-                    }
-                }
-            }
-            Interaction::None => {
-                // Reset to default background color
-                match button_type {
-                    ButtonType::DarkBackground => {
-                        background_color.0 = Color::rgb_u8(50, 50, 50);
-                    }
-                    ButtonType::LightBackground => {
-                        background_color.0 = Color::rgb_u8(54, 57, 64);
-                    }
-                    ButtonType::Gizmos => {
-                        background_color.0 = Color::rgb_u8(60, 60, 60);
-                    }
-                    ButtonType::Grid => {
-                        background_color.0 = Color::rgb_u8(60, 60, 60);
-                    }
-                }
-            }
-            Interaction::Pressed => {
-                // Slightly darker when pressed
-                match button_type {
-                    ButtonType::DarkBackground => {
-                        background_color.0 = Color::rgb_u8(40, 40, 40);
-                    }
-                    ButtonType::LightBackground => {
-                        background_color.0 = Color::rgb_u8(44, 47, 54);
-                    }
-                    ButtonType::Gizmos => {
-                        background_color.0 = Color::rgb_u8(50, 50, 50);
-                    }
-                    ButtonType::Grid => {
-                        background_color.0 = Color::rgb_u8(50, 50, 50);
-                    }
-                }
-            }
-        }
+    for (hovered, pressed, mut background_color, button_type) in button_query.iter_mut() {
+        background_color.0 = match (pressed, hovered.get()) {
+            (true, _) => match button_type {
+                ButtonType::DarkBackground => Color::srgb_u8(40, 40, 40),
+                ButtonType::LightBackground => Color::srgb_u8(44, 47, 54),
+                ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(50, 50, 50),
+            },
+            (false, true) => match button_type {
+                ButtonType::DarkBackground => Color::srgb_u8(70, 70, 70),
+                ButtonType::LightBackground => Color::srgb_u8(74, 77, 84),
+                ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(80, 80, 80),
+            },
+            (false, false) => match button_type {
+                ButtonType::DarkBackground => Color::srgb_u8(50, 50, 50),
+                ButtonType::LightBackground => Color::srgb_u8(54, 57, 64),
+                ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(60, 60, 60),
+            },
+        };
     }
 }
 
@@ -1261,7 +1159,7 @@ impl Default for BackgroundColor
     fn default() -> Self
     {
         Self {
-            color: Color::rgb_u8(4, 4, 10),
+            color: Color::srgb_u8(4, 4, 10),
         }
     }
 }
@@ -1271,14 +1169,14 @@ impl BackgroundColor
     pub fn dark() -> Self
     {
         Self {
-            color: Color::rgb_u8(4, 4, 10),
+            color: Color::srgb_u8(4, 4, 10),
         }
     }
 
     pub fn light() -> Self
     {
         Self {
-            color: Color::rgb_u8(54, 57, 64),
+            color: Color::srgb_u8(54, 57, 64),
         }
     }
 }
@@ -1295,22 +1193,17 @@ pub fn sys_render_force_field_gizmos(
     }
 
     for force_field in force_field_query.iter() {
-        if force_field.mass.abs() <= 0.0 {
-            continue;
+        let isometry = Isometry2d::from_translation(force_field.origin.truncate());
+        let outer_radius = force_field.radius + force_field.influence_dist;
+        if outer_radius > 0.0 {
+            gizmos.circle_2d(isometry, outer_radius, Color::srgba(0.8, 0.4, 1.0, 0.07));
         }
 
-        let position = force_field.position.truncate();
-        gizmos.circle_2d(
-            position,
-            force_field.max_radius,
-            Color::rgba(0.8, 0.4, 1.0, 0.07),
-        );
-
-        if force_field.min_radius > 0.0 {
+        if force_field.radius > 0.0 {
             gizmos.circle_2d(
-                position,
-                force_field.min_radius,
-                Color::rgba(0.6, 0.2, 0.8, 0.07),
+                isometry,
+                force_field.radius,
+                Color::srgba(0.6, 0.2, 0.8, 0.07),
             );
         }
     }

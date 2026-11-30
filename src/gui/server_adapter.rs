@@ -54,10 +54,11 @@ impl ViewerServerAdapter
         info!("Starting viewer server process...");
 
         // TODO: Make this configurable.
-        let viewer_path = if std::path::Path::new("target/release/drakkar-vfx-viewer").exists() {
-            "target/release/drakkar-vfx-viewer"
+        let viewer_path = if std::path::Path::new("target/release/bevy-drakkar-vfx-viewer").exists()
+        {
+            "target/release/bevy-drakkar-vfx-viewer"
         } else {
-            "target/debug/drakkar-vfx-viewer"
+            "target/debug/bevy-drakkar-vfx-viewer"
         };
 
         let mut cmd = Command::new(viewer_path);

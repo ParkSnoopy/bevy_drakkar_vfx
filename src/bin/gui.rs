@@ -1,4 +1,4 @@
-use drakkar_vfx::gui::app::gui_main;
+use bevy_drakkar_vfx::gui::app::gui_main;
 
 fn main()
 {

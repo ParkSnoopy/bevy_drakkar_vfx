@@ -154,9 +154,9 @@ impl HdrColor
     }
 
     #[inline]
-    pub fn bevy(&self) -> bevy::render::color::Color
+    pub fn bevy(&self) -> bevy::color::Color
     {
-        bevy::render::color::Color::rgba(self.r * self.i, self.g * self.i, self.b * self.i, self.a)
+        bevy::color::Color::srgba(self.r * self.i, self.g * self.i, self.b * self.i, self.a)
     }
 
     #[inline]

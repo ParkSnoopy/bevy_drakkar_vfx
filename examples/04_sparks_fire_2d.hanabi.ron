@@ -2,193 +2,104 @@
     name: "SparksFire",
     capacity: 256,
     spawner: (
-        num_particles: Single(128.0),
-        spawn_time: Single(0.0),
+        count: Single(128.0),
+        spawn_duration: Single(0.0),
         period: Single(1.0),
+        cycle_count: 0,
         starts_active: true,
-        starts_immediately: true,
+        emit_on_start: true,
     ),
     z_layer_2d: 1.0,
     simulation_space: Global,
     simulation_condition: WhenVisible,
+    prng_seed: 0,
     init_modifiers: [
         {
-            "SetPositionCircleModifier": (
-                center: (
-                    index: 15,
-                ),
-                axis: (
-                    index: 16,
-                ),
-                radius: (
-                    index: 17,
-                ),
+            "bevy_hanabi::modifier::position::SetPositionCircleModifier": (
+                center: "#15",
+                axis: "#16",
+                radius: "#17",
                 dimension: Volume,
             ),
         },
         {
-            "SetVelocitySphereModifier": (
-                center: (
-                    index: 18,
-                ),
-                speed: (
-                    index: 23,
-                ),
+            "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
+                center: "#18",
+                speed: "#23",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "age",
-                value: (
-                    index: 26,
-                ),
+                value: "#26",
             ),
         },
         {
-            "SetAttributeModifier": (
+            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
                 attribute: "lifetime",
-                value: (
-                    index: 31,
-                ),
+                value: "#31",
             ),
         },
     ],
     update_modifiers: [
         {
-            "LinearDragModifier": (
-                drag: (
-                    index: 32,
-                ),
+            "bevy_hanabi::modifier::force::LinearDragModifier": (
+                drag: "#32",
             ),
         },
         {
-            "AccelModifier": (
-                accel: (
-                    index: 53,
-                ),
+            "bevy_hanabi::modifier::accel::AccelModifier": (
+                accel: "#53",
             ),
         },
         {
-            "ForceFieldModifier": (
-                sources: ((
-                    position: (0.0, 16.0, 0.0),
-                    max_radius: 12.0,
-                    min_radius: 9.0,
-                    mass: 0.1,
-                    force_exponent: 1.5,
-                    conform_to_sphere: true,
-                ), (
-                    position: (16.0, 0.0, 0.0),
-                    max_radius: 12.0,
-                    min_radius: 9.0,
-                    mass: 0.1,
-                    force_exponent: 1.5,
-                    conform_to_sphere: true,
-                ), (
-                    position: (-16.0, 0.0, 0.0),
-                    max_radius: 12.0,
-                    min_radius: 9.0,
-                    mass: 0.1,
-                    force_exponent: 1.5,
-                    conform_to_sphere: true,
-                ), (
-                    position: (0.0, -16.0, 0.0),
-                    max_radius: 12.0,
-                    min_radius: 9.0,
-                    mass: 0.1,
-                    force_exponent: 1.5,
-                    conform_to_sphere: true,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                ), (
-                    position: (0.0, 0.0, 0.0),
-                    max_radius: 0.0,
-                    min_radius: 0.1,
-                    mass: 0.0,
-                    force_exponent: 0.0,
-                    conform_to_sphere: false,
-                )),
+            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+                origin: "#74",
+                radius: "#75",
+                influence_dist: "#76",
+                attraction_accel: "#77",
+                max_attraction_speed: "#78",
+                shell_half_thickness: None,
+                sticky_factor: None,
+            ),
+        },
+        {
+            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+                origin: "#79",
+                radius: "#80",
+                influence_dist: "#81",
+                attraction_accel: "#82",
+                max_attraction_speed: "#83",
+                shell_half_thickness: None,
+                sticky_factor: None,
+            ),
+        },
+        {
+            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+                origin: "#84",
+                radius: "#85",
+                influence_dist: "#86",
+                attraction_accel: "#87",
+                max_attraction_speed: "#88",
+                shell_half_thickness: None,
+                sticky_factor: None,
+            ),
+        },
+        {
+            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+                origin: "#89",
+                radius: "#90",
+                influence_dist: "#91",
+                attraction_accel: "#92",
+                max_attraction_speed: "#93",
+                shell_half_thickness: None,
+                sticky_factor: None,
             ),
         },
     ],
     render_modifiers: [
         {
-            "ColorOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
@@ -221,39 +132,41 @@
                         ),
                     ],
                 ),
+                blend: Overwrite,
+                mask: (15),
             ),
         },
         {
-            "SizeOverLifetimeModifier": (
+            "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
                 gradient: (
                     keys: [
                         (
                             ratio: 0.0,
-                            value: (5.0, 5.0),
+                            value: (5.0, 5.0, 1.0),
                         ),
                         (
                             ratio: 0.1,
-                            value: (0.8, 0.8),
+                            value: (0.8, 0.8, 1.0),
                         ),
                         (
                             ratio: 0.15,
-                            value: (0.8, 0.8),
+                            value: (0.8, 0.8, 1.0),
                         ),
                         (
                             ratio: 0.26,
-                            value: (0.1, 0.1),
+                            value: (0.1, 0.1, 1.0),
                         ),
                         (
                             ratio: 0.31,
-                            value: (1.2, 1.2),
+                            value: (1.2, 1.2, 1.0),
                         ),
                         (
                             ratio: 0.375,
-                            value: (3.5, 3.5),
+                            value: (3.5, 3.5, 1.0),
                         ),
                         (
                             ratio: 1.0,
-                            value: (4.0, 4.0),
+                            value: (4.0, 4.0, 1.0),
                         ),
                     ],
                 ),
@@ -261,7 +174,212 @@
             ),
         },
     ],
-    properties: [
+    motion_integration: PostUpdate,
+    module: (
+        expressions: [
+            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.5))),
+            Binary(
+                op: Sub,
+                left: "#2",
+                right: "#3",
+            ),
+            Binary(
+                op: Mul,
+                left: "#1",
+                right: "#4",
+            ),
+            Property(3),
+            Binary(
+                op: Mul,
+                left: "#5",
+                right: "#6",
+            ),
+            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.5))),
+            Binary(
+                op: Sub,
+                left: "#9",
+                right: "#10",
+            ),
+            Binary(
+                op: Mul,
+                left: "#8",
+                right: "#11",
+            ),
+            Property(3),
+            Binary(
+                op: Mul,
+                left: "#12",
+                right: "#13",
+            ),
+            Binary(
+                op: Add,
+                left: "#7",
+                right: "#14",
+            ),
+            Literal(Vector(Vec3((0.0, 0.0, 1.0)))),
+            Literal(Scalar(Float(1.0))),
+            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.5))),
+            Binary(
+                op: Sub,
+                left: "#19",
+                right: "#20",
+            ),
+            Property(2),
+            Binary(
+                op: Mul,
+                left: "#21",
+                right: "#22",
+            ),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Property(4),
+            Binary(
+                op: Mul,
+                left: "#24",
+                right: "#25",
+            ),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Property(4),
+            Binary(
+                op: Mul,
+                left: "#27",
+                right: "#28",
+            ),
+            Property(4),
+            Binary(
+                op: Add,
+                left: "#29",
+                right: "#30",
+            ),
+            Literal(Scalar(Float(16.0))),
+            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.5))),
+            Binary(
+                op: Sub,
+                left: "#34",
+                right: "#35",
+            ),
+            Binary(
+                op: Mul,
+                left: "#33",
+                right: "#36",
+            ),
+            Property(1),
+            Binary(
+                op: Mul,
+                left: "#37",
+                right: "#38",
+            ),
+            Attribute((
+                attr: "age",
+            )),
+            Unary(
+                op: Sin,
+                expr: "#40",
+            ),
+            Binary(
+                op: Mul,
+                left: "#39",
+                right: "#41",
+            ),
+            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+            BuiltIn((
+                operator: Rand(Scalar(Float)),
+            )),
+            Literal(Scalar(Float(0.5))),
+            Binary(
+                op: Sub,
+                left: "#44",
+                right: "#45",
+            ),
+            Binary(
+                op: Mul,
+                left: "#43",
+                right: "#46",
+            ),
+            Property(1),
+            Binary(
+                op: Mul,
+                left: "#47",
+                right: "#48",
+            ),
+            Attribute((
+                attr: "age",
+            )),
+            Unary(
+                op: Sin,
+                expr: "#50",
+            ),
+            Binary(
+                op: Mul,
+                left: "#49",
+                right: "#51",
+            ),
+            Binary(
+                op: Add,
+                left: "#42",
+                right: "#52",
+            ),
+            Literal(Vector(Vec3((0.0, 16.0, 0.0)))),
+            Literal(Scalar(Float(12.0))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(1.5))),
+            Literal(Vector(Vec3((16.0, 0.0, 0.0)))),
+            Literal(Scalar(Float(12.0))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(1.5))),
+            Literal(Vector(Vec3((-16.0, 0.0, 0.0)))),
+            Literal(Scalar(Float(12.0))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(1.5))),
+            Literal(Vector(Vec3((0.0, -16.0, 0.0)))),
+            Literal(Scalar(Float(12.0))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(1.5))),
+            Literal(Vector(Vec3((0.0, 16.0, 0.0)))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(3.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(24.0))),
+            Literal(Vector(Vec3((16.0, 0.0, 0.0)))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(3.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(24.0))),
+            Literal(Vector(Vec3((-16.0, 0.0, 0.0)))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(3.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(24.0))),
+            Literal(Vector(Vec3((0.0, -16.0, 0.0)))),
+            Literal(Scalar(Float(9.0))),
+            Literal(Scalar(Float(3.0))),
+            Literal(Scalar(Float(0.1))),
+            Literal(Scalar(Float(24.0))),
+        ],
+        properties: [
         (
             name: "lin_accel",
             default_value: Scalar(Float(300.0)),
@@ -278,422 +396,9 @@
             name: "lt",
             default_value: Scalar(Float(1.0)),
         ),
-    ],
-    motion_integration: PostUpdate,
-    module: (
-        expressions: [
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (1065353216, 0, 0, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.5)),
-            )),
-            Binary(
-                op: Sub,
-                left: (
-                    index: 2,
-                ),
-                right: (
-                    index: 3,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 1,
-                ),
-                right: (
-                    index: 4,
-                ),
-            ),
-            Property((
-                property_name: "p",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 5,
-                ),
-                right: (
-                    index: 6,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 1065353216, 0, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.5)),
-            )),
-            Binary(
-                op: Sub,
-                left: (
-                    index: 9,
-                ),
-                right: (
-                    index: 10,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 8,
-                ),
-                right: (
-                    index: 11,
-                ),
-            ),
-            Property((
-                property_name: "p",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 12,
-                ),
-                right: (
-                    index: 13,
-                ),
-            ),
-            Binary(
-                op: Add,
-                left: (
-                    index: 7,
-                ),
-                right: (
-                    index: 14,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 1065353216, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(1.0)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 0, 0, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.5)),
-            )),
-            Binary(
-                op: Sub,
-                left: (
-                    index: 19,
-                ),
-                right: (
-                    index: 20,
-                ),
-            ),
-            Property((
-                property_name: "init_vel",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 21,
-                ),
-                right: (
-                    index: 22,
-                ),
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 24,
-                ),
-                right: (
-                    index: 25,
-                ),
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 27,
-                ),
-                right: (
-                    index: 28,
-                ),
-            ),
-            Property((
-                property_name: "lt",
-            )),
-            Binary(
-                op: Add,
-                left: (
-                    index: 29,
-                ),
-                right: (
-                    index: 30,
-                ),
-            ),
-            Literal((
-                value: Scalar(Float(16.0)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (1065353216, 0, 0, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.5)),
-            )),
-            Binary(
-                op: Sub,
-                left: (
-                    index: 34,
-                ),
-                right: (
-                    index: 35,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 33,
-                ),
-                right: (
-                    index: 36,
-                ),
-            ),
-            Property((
-                property_name: "lin_accel",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 37,
-                ),
-                right: (
-                    index: 38,
-                ),
-            ),
-            Attribute((
-                attr: "age",
-            )),
-            Unary(
-                op: Sin,
-                expr: (
-                    index: 40,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 39,
-                ),
-                right: (
-                    index: 41,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 1065353216, 0, 0),
-                )),
-            )),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal((
-                value: Scalar(Float(0.5)),
-            )),
-            Binary(
-                op: Sub,
-                left: (
-                    index: 44,
-                ),
-                right: (
-                    index: 45,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 43,
-                ),
-                right: (
-                    index: 46,
-                ),
-            ),
-            Property((
-                property_name: "lin_accel",
-            )),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 47,
-                ),
-                right: (
-                    index: 48,
-                ),
-            ),
-            Attribute((
-                attr: "age",
-            )),
-            Unary(
-                op: Sin,
-                expr: (
-                    index: 50,
-                ),
-            ),
-            Binary(
-                op: Mul,
-                left: (
-                    index: 49,
-                ),
-                right: (
-                    index: 51,
-                ),
-            ),
-            Binary(
-                op: Add,
-                left: (
-                    index: 42,
-                ),
-                right: (
-                    index: 52,
-                ),
-            ),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 1098907648, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(12.0)),
-            )),
-            Literal((
-                value: Scalar(Float(9.0)),
-            )),
-            Literal((
-                value: Scalar(Float(0.1)),
-            )),
-            Literal((
-                value: Scalar(Float(1.5)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (1098907648, 0, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(12.0)),
-            )),
-            Literal((
-                value: Scalar(Float(9.0)),
-            )),
-            Literal((
-                value: Scalar(Float(0.1)),
-            )),
-            Literal((
-                value: Scalar(Float(1.5)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (3246391296, 0, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(12.0)),
-            )),
-            Literal((
-                value: Scalar(Float(9.0)),
-            )),
-            Literal((
-                value: Scalar(Float(0.1)),
-            )),
-            Literal((
-                value: Scalar(Float(1.5)),
-            )),
-            Literal((
-                value: Vector((
-                    vector_type: (
-                        elem_type: Float,
-                        count: 3,
-                    ),
-                    storage: (0, 3246391296, 0, 0),
-                )),
-            )),
-            Literal((
-                value: Scalar(Float(12.0)),
-            )),
-            Literal((
-                value: Scalar(Float(9.0)),
-            )),
-            Literal((
-                value: Scalar(Float(0.1)),
-            )),
-            Literal((
-                value: Scalar(Float(1.5)),
-            )),
         ],
+        texture_layout: (layout: []),
     ),
     alpha_mode: Blend,
+    mesh: None,
 )

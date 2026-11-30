@@ -4,7 +4,7 @@ use std::path::PathBuf;
 // ====================
 // Deps.
 // ====================
-use bevy_hanabi::{EffectAsset, SimulationCondition, SimulationSpace};
+use bevy_hanabi::EffectAsset;
 // ====================
 // GPUI.
 // ====================
@@ -46,6 +46,7 @@ use crate::gui::inspectors::{Inspector, InspectorEvent};
 use crate::gui::models::color::HdrColor;
 use crate::gui::models::modifier::{XInitModifier, XRenderModifier, XUpdateModifier};
 use crate::gui::models::state::{AssetState, ToHanabi};
+use crate::gui::models::{XSimulationCondition, XSimulationSpace};
 use crate::gui::section::BlockSection;
 use crate::gui::styling::colors::*;
 
@@ -83,8 +84,8 @@ pub struct AssetEditor
     name:       Option<Entity<ScalarBlock<TextInspector>>>,
     capacity:   Option<Entity<ScalarBlock<IntegerInspector>>>,
     z_layer_2d: Option<Entity<ScalarBlock<FloatInspector>>>,
-    sim_space:  Option<Entity<ScalarBlock<EnumInspector<SimulationSpace>>>>,
-    sim_cond:   Option<Entity<ScalarBlock<EnumInspector<SimulationCondition>>>>,
+    sim_space:  Option<Entity<ScalarBlock<EnumInspector<XSimulationSpace>>>>,
+    sim_cond:   Option<Entity<ScalarBlock<EnumInspector<XSimulationCondition>>>>,
     section_1:  Option<Entity<BlockSection>>,
 
     // Spawner properties.
@@ -301,7 +302,7 @@ impl AssetEditor
             ScalarBlock::<FloatInspector>::new("Z Layer 2D", state.z_layer_2d, cx).with_index(2)
         }));
         self.sim_space = Some(cx.new(|cx| {
-            ScalarBlock::<EnumInspector<SimulationSpace>>::new(
+            ScalarBlock::<EnumInspector<XSimulationSpace>>::new(
                 "Sim. Space",
                 state.simulation_space,
                 cx,
@@ -309,7 +310,7 @@ impl AssetEditor
             .with_index(3)
         }));
         self.sim_cond = Some(cx.new(|cx| {
-            ScalarBlock::<EnumInspector<SimulationCondition>>::new(
+            ScalarBlock::<EnumInspector<XSimulationCondition>>::new(
                 "Sim. Cond",
                 state.simulation_condition,
                 cx,
@@ -471,7 +472,7 @@ impl AssetEditor
         if let Some(ref sim_space) = self.sim_space {
             let subscription = cx.subscribe(
                 sim_space,
-                |this, _entity, event: &InspectorEvent<SimulationSpace>, cx| {
+                |this, _entity, event: &InspectorEvent<XSimulationSpace>, cx| {
                     let InspectorEvent::Updated { v } = event;
                     debug!("[AssetEditor] Event from 'Sim. Space': {:?}", v);
                     this.state.update(cx, |state, _cx| {
@@ -485,7 +486,7 @@ impl AssetEditor
         if let Some(ref sim_cond) = self.sim_cond {
             let subscription = cx.subscribe(
                 sim_cond,
-                |this, _entity, event: &InspectorEvent<SimulationCondition>, cx| {
+                |this, _entity, event: &InspectorEvent<XSimulationCondition>, cx| {
                     let InspectorEvent::Updated { v } = event;
                     debug!("[AssetEditor] Event from 'Sim. Cond': {:?}", v);
                     this.state.update(cx, |state, _cx| {

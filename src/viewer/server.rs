@@ -23,7 +23,7 @@ use kanal::{Receiver, Sender};
 // ====================
 use crate::shared::proto::{ServerCommandMessage, ServerCommandResponse};
 
-#[derive(Event)]
+#[derive(Message)]
 pub enum ViewerCommandEvent
 {
     OpenAsset
@@ -77,7 +77,7 @@ pub fn sys_start_server(mut cmds: Commands)
 ///
 pub fn sys_handle_server_messages(
     mut server_state: ResMut<ViewerServerState>,
-    mut event_writer: EventWriter<ViewerCommandEvent>,
+    mut event_writer: MessageWriter<ViewerCommandEvent>,
 )
 {
     if server_state.channel_closed {
@@ -88,11 +88,11 @@ pub fn sys_handle_server_messages(
         Ok(Some(msg)) => match msg {
             ServerCommandMessage::OpenAsset { asset } => {
                 debug!("Received OpenAsset command: {}", asset.name);
-                event_writer.send(ViewerCommandEvent::OpenAsset { asset });
+                event_writer.write(ViewerCommandEvent::OpenAsset { asset });
             }
             ServerCommandMessage::OpenAssetFile { path } => {
                 debug!("Received OpenAssetFile command: {}", path);
-                event_writer.send(ViewerCommandEvent::OpenAssetFile { path });
+                event_writer.write(ViewerCommandEvent::OpenAssetFile { path });
             }
             ServerCommandMessage::Ping => {
                 debug!("Received Ping command");
@@ -277,7 +277,7 @@ fn handle_client(stream: TcpStream, sender: Sender<ServerCommandMessage>)
 }
 
 pub fn sys_cleanup_server(
-    mut app_exit_events: EventReader<AppExit>,
+    mut app_exit_events: MessageReader<AppExit>,
     server_state: Option<ResMut<ViewerServerState>>,
 )
 {
@@ -300,7 +300,7 @@ impl Plugin for ServerPlugin
 {
     fn build(&self, app: &mut App)
     {
-        app.add_event::<ViewerCommandEvent>()
+        app.add_message::<ViewerCommandEvent>()
             .add_systems(Startup, sys_start_server)
             .add_systems(Update, (sys_handle_server_messages, sys_cleanup_server));
     }

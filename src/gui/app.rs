@@ -56,7 +56,7 @@ mod actions
 }
 
 #[derive(Default, Parser)]
-#[command(name = "drakkar-vfx", about = "Drakkar VFX Particle Editor")]
+#[command(name = "bevy-drakkar-vfx", about = "Drakkar VFX Particle Editor")]
 pub struct GuiCliArgs
 {
     #[clap(long, short = 'V')]

@@ -4,7 +4,7 @@ use gpui::{Context, Entity, Window, div};
 // ====================
 // Editor.
 // ====================
-use crate::gui::inspectors::boolean::BoolInspector;
+use crate::gui::expr::XExpr;
 use crate::gui::inspectors::float::FloatInspector;
 use crate::gui::inspectors::{Inspector, InspectorEvent};
 use crate::gui::models::modifier::XForceFieldSource;
@@ -14,12 +14,13 @@ use crate::gui::styling::fonts::*;
 
 pub struct ForceFieldSourceInspector
 {
-    position:          Entity<Vec3Input>,
-    max_radius:        Entity<FloatInspector>,
-    min_radius:        Entity<FloatInspector>,
-    mass:              Entity<FloatInspector>,
-    force_exponent:    Entity<FloatInspector>,
-    conform_to_sphere: Entity<BoolInspector>,
+    origin:               Entity<Vec3Input>,
+    radius:               Entity<FloatInspector>,
+    influence_dist:       Entity<FloatInspector>,
+    attraction_accel:     Entity<FloatInspector>,
+    max_attraction_speed: Entity<FloatInspector>,
+    shell_half_thickness: Option<XExpr>,
+    sticky_factor:        Option<XExpr>,
 
     _subscriptions: Vec<gpui::Subscription>,
 }
@@ -30,23 +31,34 @@ impl Inspector for ForceFieldSourceInspector
 
     fn new(cx: &mut Context<Self>, initial: Self::Value) -> Self
     {
-        // Extract position as Vec3 from the XExpr
-        let position_vec3 =
+        let origin_vec3 =
             if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Vec3(x, y, z)) =
-                &initial.position
+                &initial.origin
             {
                 bevy::math::Vec3::new(*x, *y, *z)
             } else {
                 bevy::math::Vec3::ZERO
             };
 
-        let position = cx.new(|cx| Vec3Input::with_value(cx, position_vec3));
+        let origin = cx.new(|cx| Vec3Input::with_value(cx, origin_vec3));
 
-        let max_radius = cx.new(|cx| {
+        let radius = cx.new(|cx| {
             FloatInspector::new(
                 cx,
                 if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Float(f)) =
-                    &initial.max_radius
+                    &initial.radius
+                {
+                    *f
+                } else {
+                    1.0
+                },
+            )
+        });
+        let influence_dist = cx.new(|cx| {
+            FloatInspector::new(
+                cx,
+                if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Float(f)) =
+                    &initial.influence_dist
                 {
                     *f
                 } else {
@@ -54,59 +66,43 @@ impl Inspector for ForceFieldSourceInspector
                 },
             )
         });
-        let min_radius = cx.new(|cx| {
+        let attraction_accel = cx.new(|cx| {
             FloatInspector::new(
                 cx,
                 if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Float(f)) =
-                    &initial.min_radius
+                    &initial.attraction_accel
                 {
                     *f
                 } else {
-                    0.0
+                    10.0
                 },
             )
         });
-        let mass = cx.new(|cx| {
+        let max_attraction_speed = cx.new(|cx| {
             FloatInspector::new(
                 cx,
                 if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Float(f)) =
-                    &initial.mass
+                    &initial.max_attraction_speed
                 {
                     *f
                 } else {
-                    1.0
+                    5.0
                 },
             )
         });
-        let force_exponent = cx.new(|cx| {
-            FloatInspector::new(
-                cx,
-                if let crate::gui::expr::XExpr::Lit(crate::gui::expr::XValue::Float(f)) =
-                    &initial.force_exponent
-                {
-                    *f
-                } else {
-                    1.0
-                },
-            )
-        });
-        let conform_to_sphere = cx.new(|cx| BoolInspector::new(cx, initial.conform_to_sphere));
 
         let mut subscriptions = Vec::new();
 
-        // Subscribe to position changes
         subscriptions.push(cx.subscribe(
-            &position,
+            &origin,
             |this, _entity, _event: &crate::gui::primitives::events::Vec3InputEvent, cx| {
                 cx.emit(InspectorEvent::Updated {
                     v: this.get_value(cx),
                 });
             },
         ));
-
-        // Subscribe to other field changes
         subscriptions.push(cx.subscribe(
-            &max_radius,
+            &radius,
             |this, _entity, _event: &InspectorEvent<f32>, cx| {
                 cx.emit(InspectorEvent::Updated {
                     v: this.get_value(cx),
@@ -114,7 +110,7 @@ impl Inspector for ForceFieldSourceInspector
             },
         ));
         subscriptions.push(cx.subscribe(
-            &min_radius,
+            &influence_dist,
             |this, _entity, _event: &InspectorEvent<f32>, cx| {
                 cx.emit(InspectorEvent::Updated {
                     v: this.get_value(cx),
@@ -122,7 +118,7 @@ impl Inspector for ForceFieldSourceInspector
             },
         ));
         subscriptions.push(cx.subscribe(
-            &mass,
+            &attraction_accel,
             |this, _entity, _event: &InspectorEvent<f32>, cx| {
                 cx.emit(InspectorEvent::Updated {
                     v: this.get_value(cx),
@@ -130,16 +126,8 @@ impl Inspector for ForceFieldSourceInspector
             },
         ));
         subscriptions.push(cx.subscribe(
-            &force_exponent,
+            &max_attraction_speed,
             |this, _entity, _event: &InspectorEvent<f32>, cx| {
-                cx.emit(InspectorEvent::Updated {
-                    v: this.get_value(cx),
-                });
-            },
-        ));
-        subscriptions.push(cx.subscribe(
-            &conform_to_sphere,
-            |this, _entity, _event: &InspectorEvent<bool>, cx| {
                 cx.emit(InspectorEvent::Updated {
                     v: this.get_value(cx),
                 });
@@ -147,39 +135,42 @@ impl Inspector for ForceFieldSourceInspector
         ));
 
         Self {
-            position,
-            max_radius,
-            min_radius,
-            mass,
-            force_exponent,
-            conform_to_sphere,
+            origin,
+            radius,
+            influence_dist,
+            attraction_accel,
+            max_attraction_speed,
+            shell_half_thickness: initial.shell_half_thickness,
+            sticky_factor: initial.sticky_factor,
             _subscriptions: subscriptions,
         }
     }
 
     fn get_value<T>(&self, cx: &Context<T>) -> Self::Value
     {
-        let position_vec3 = self.position.read(cx).get_value(cx);
-        let position = crate::gui::expr::XExpr::lit(crate::gui::expr::XValue::vec3(
-            position_vec3.x,
-            position_vec3.y,
-            position_vec3.z,
+        let origin_vec3 = self.origin.read(cx).get_value(cx);
+        let origin = crate::gui::expr::XExpr::lit(crate::gui::expr::XValue::vec3(
+            origin_vec3.x,
+            origin_vec3.y,
+            origin_vec3.z,
         ));
 
-        let max_radius = crate::gui::expr::XExpr::lit(self.max_radius.read(cx).get_value(cx));
-        let min_radius = crate::gui::expr::XExpr::lit(self.min_radius.read(cx).get_value(cx));
-        let mass = crate::gui::expr::XExpr::lit(self.mass.read(cx).get_value(cx));
-        let force_exponent =
-            crate::gui::expr::XExpr::lit(self.force_exponent.read(cx).get_value(cx));
-        let conform_to_sphere = self.conform_to_sphere.read(cx).get_value(cx);
+        let radius = crate::gui::expr::XExpr::lit(self.radius.read(cx).get_value(cx));
+        let influence_dist =
+            crate::gui::expr::XExpr::lit(self.influence_dist.read(cx).get_value(cx));
+        let attraction_accel =
+            crate::gui::expr::XExpr::lit(self.attraction_accel.read(cx).get_value(cx));
+        let max_attraction_speed =
+            crate::gui::expr::XExpr::lit(self.max_attraction_speed.read(cx).get_value(cx));
 
         XForceFieldSource {
-            position,
-            max_radius,
-            min_radius,
-            mass,
-            force_exponent,
-            conform_to_sphere,
+            origin,
+            radius,
+            influence_dist,
+            attraction_accel,
+            max_attraction_speed,
+            shell_half_thickness: self.shell_half_thickness.clone(),
+            sticky_factor: self.sticky_factor.clone(),
         }
     }
 }
@@ -203,10 +194,10 @@ impl Render for ForceFieldSourceInspector
                             with_default_font(div())
                                 .text_xs()
                                 .text_color(text_muted())
-                                .child("Position:"),
+                                .child("Origin:"),
                         ),
                     )
-                    .child(div().flex_1().child(self.position.clone())),
+                    .child(div().flex_1().child(self.origin.clone())),
             )
             .child(
                 div()
@@ -218,10 +209,10 @@ impl Render for ForceFieldSourceInspector
                             with_default_font(div())
                                 .text_xs()
                                 .text_color(text_muted())
-                                .child("Max Radius:"),
+                                .child("Radius:"),
                         ),
                     )
-                    .child(div().flex_1().child(self.max_radius.clone())),
+                    .child(div().flex_1().child(self.radius.clone())),
             )
             .child(
                 div()
@@ -233,10 +224,10 @@ impl Render for ForceFieldSourceInspector
                             with_default_font(div())
                                 .text_xs()
                                 .text_color(text_muted())
-                                .child("Min Radius:"),
+                                .child("Influence:"),
                         ),
                     )
-                    .child(div().flex_1().child(self.min_radius.clone())),
+                    .child(div().flex_1().child(self.influence_dist.clone())),
             )
             .child(
                 div()
@@ -248,10 +239,10 @@ impl Render for ForceFieldSourceInspector
                             with_default_font(div())
                                 .text_xs()
                                 .text_color(text_muted())
-                                .child("Mass:"),
+                                .child("Accel:"),
                         ),
                     )
-                    .child(div().flex_1().child(self.mass.clone())),
+                    .child(div().flex_1().child(self.attraction_accel.clone())),
             )
             .child(
                 div()
@@ -263,25 +254,10 @@ impl Render for ForceFieldSourceInspector
                             with_default_font(div())
                                 .text_xs()
                                 .text_color(text_muted())
-                                .child("Force Exp:"),
+                                .child("Max Speed:"),
                         ),
                     )
-                    .child(div().flex_1().child(self.force_exponent.clone())),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        div().w_20().flex().justify_end().child(
-                            with_default_font(div())
-                                .text_xs()
-                                .text_color(text_muted())
-                                .child("Conform:"),
-                        ),
-                    )
-                    .child(div().flex_1().child(self.conform_to_sphere.clone())),
+                    .child(div().flex_1().child(self.max_attraction_speed.clone())),
             )
     }
 }

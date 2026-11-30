@@ -1,7 +1,7 @@
 # Drakkar VFX
 
-[![CI](https://github.com/jarl-opensource/drakkar-vfx/actions/workflows/rust.yml/badge.svg?branch=main)](https://github.com/jarl-opensource/drakkar-vfx/actions/workflows/rust.yml)
-[![License](https://img.shields.io/github/license/jarl-opensource/drakkar-vfx)](LICENSE)
+[![CI](https://github.com/ParkSnoopy/bevy_drakkar_vfx/actions/workflows/rust.yml/badge.svg?branch=main)](https://github.com/ParkSnoopy/bevy_drakkar_vfx/actions/workflows/rust.yml)
+[![License](https://img.shields.io/github/license/ParkSnoopy/bevy_drakkar_vfx)](LICENSE)
 ![Discord](https://img.shields.io/discord/1076234370601451611?logo=discord)
 
 Simple VFX editor for [Bevy](https://bevyengine.org/) and [Hanabi](https://github.com/djeedai/bevy_hanabi).
@@ -72,7 +72,7 @@ cargo build --all --release
 Run the editor:
 ```bash
 cargo run --release \
-    --bin drakkar-vfx -- \
+    --bin bevy-drakkar-vfx -- \
     --assets-root ./examples
 ```
 
@@ -80,9 +80,10 @@ cargo run --release \
 
 | Drakkar | Bevy | Hanabi |
 |---------|------|--------|
+| 0.2     | 0.20 | 0.20   |
 | 0.1     | 0.11 | 0.7*   |
 
-*Note: Drakkar VFX requires Hanabi from commit with public [APIs](https://github.com/jarl-opensource/bevy_hanabi/commit/bf36760d2f259699103ba5fd49f937ed66eec026).
+*Note: Drakkar VFX 0.1 required Hanabi from commit with public [APIs](https://github.com/jarl-opensource/bevy_hanabi/commit/bf36760d2f259699103ba5fd49f937ed66eec026). Drakkar VFX 0.2 uses upstream `bevy_hanabi 0.20` from crates.io.
 
 ## OS Compatibility
 

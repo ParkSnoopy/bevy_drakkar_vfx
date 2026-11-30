@@ -1,18 +1,38 @@
-use bevy::math::Vec2;
+use bevy::math::{Vec2, Vec3, Vec4};
+use bevy::reflect::{PartialReflect, ReflectRef};
 // ====================
 // Particles.
 // ====================
-use bevy_hanabi::graph::{ScalarValue, Value};
+use bevy_hanabi::graph::expr::TernaryOperator;
+use bevy_hanabi::graph::{
+    BinaryOperator,
+    BuiltInOperator,
+    Expr,
+    ExprHandle,
+    Module,
+    ScalarValue,
+    UnaryOperator,
+    Value,
+};
 use bevy_hanabi::{
     AccelModifier,
     Attribute,
     BoxedModifier,
     ColorOverLifetimeModifier,
+    ConformToSphereModifier,
+    CpuValue,
     EffectAsset,
-    Expr,
+    Gradient,
     LinearDragModifier,
+    Modifier,
+    ModifierContext,
+    MotionIntegration,
+    OrientMode,
+    OrientModifier,
     Property,
     RadialAccelModifier,
+    RenderModifier,
+    ScalarType,
     SetAttributeModifier,
     SetPositionCircleModifier,
     SetPositionCone3dModifier,
@@ -21,11 +41,11 @@ use bevy_hanabi::{
     SetVelocitySphereModifier,
     SetVelocityTangentModifier,
     ShapeDimension,
-    SimulationCondition,
-    SimulationSpace,
     SizeOverLifetimeModifier,
+    SpawnerSettings,
     TangentAccelModifier,
-    *,
+    ValueType,
+    VectorType,
 };
 
 // ====================
@@ -33,7 +53,6 @@ use bevy_hanabi::{
 // ====================
 use crate::gui::expr::{XBinaryOp, XBuiltInOp, XExpr, XUnaryOp, XValue};
 use crate::gui::inspectors::spawner::SpawnerData;
-use crate::gui::models::XDimension;
 use crate::gui::models::attr::XAttr;
 use crate::gui::models::color::HdrColor;
 use crate::gui::models::key_value::{KeyValue, KeyValueEntry};
@@ -56,6 +75,7 @@ use crate::gui::models::modifier::{
     XTangentAccelModifier,
     XUpdateModifier,
 };
+use crate::gui::models::{XDimension, XSimulationCondition, XSimulationSpace};
 
 pub type TimeVec2 = (f32, Vec2);
 pub type TimeColor = (f32, HdrColor);
@@ -118,6 +138,22 @@ impl std::fmt::Display for XError
 
 impl std::error::Error for XError {}
 
+fn reflected_expr_handle(reflect: &dyn PartialReflect, field: &str) -> Result<ExprHandle, XError>
+{
+    let ReflectRef::Struct(s) = reflect.reflect_ref() else {
+        return Err(XError::UnsupportedModifierType(format!(
+            "Expected reflected struct for field '{}'",
+            field
+        )));
+    };
+    s.field(field)
+        .and_then(|value| value.try_downcast_ref::<ExprHandle>())
+        .copied()
+        .ok_or_else(|| {
+            XError::ExpressionNotFound(format!("Missing reflected ExprHandle '{}'", field))
+        })
+}
+
 /// Converter for editor models to Hanabi.
 pub struct ToHanabi;
 
@@ -127,16 +163,16 @@ impl ToHanabi
     {
         let mut module = Module::default();
 
+        // Register properties in module before converting expressions that reference them
+        for entry in &state.properties {
+            let value = Self::property_value(&entry.value);
+            if module.get_property_by_name(entry.key.as_ref()).is_none() {
+                module.add_property(entry.key.to_string(), value);
+            }
+        }
+
         // Create spawner
         let spawner = Self::create_spawner(state)?;
-
-        // Create properties
-        let properties: Result<Vec<_>, _> = state
-            .properties
-            .iter()
-            .map(|entry| Self::property(entry))
-            .collect();
-        let properties = properties?;
 
         // Convert init modifiers
         let init_modifiers: Result<Vec<_>, _> = state
@@ -146,20 +182,18 @@ impl ToHanabi
             .collect();
         let init_modifiers = init_modifiers?;
 
-        // Convert update modifiers and extract force fields
+        // Convert update modifiers
         let mut update_modifiers = Vec::new();
         for modifier in &state.update_modifiers {
-            // Remove XForceField arm, only handle other update modifiers
             if let Ok(converted_modifier) = Self::update_modifier(modifier, &mut module) {
                 update_modifiers.push(converted_modifier);
             }
         }
 
-        // Create a single ForceFieldModifier from all sources
-        if !state.force_fields.is_empty() {
-            let force_field_modifier =
-                Self::create_force_field_modifier(&state.force_fields, &mut module)?;
-            update_modifiers.push(force_field_modifier);
+        // Convert force fields to ConformToSphereModifier entries
+        for source in &state.force_fields {
+            let conform_modifier = Self::conform_to_sphere_modifier(source, &mut module)?;
+            update_modifiers.push(conform_modifier);
         }
 
         // Convert render modifiers
@@ -168,16 +202,13 @@ impl ToHanabi
             .iter()
             .map(|modifier| Self::render_modifier(modifier, &mut module))
             .collect();
-        let render_modifiers = render_modifiers?;
-
-        // Create additional render modifiers from size and color over time
-        let mut additional_render_modifiers = Vec::new();
+        let mut all_render_modifiers = render_modifiers?;
 
         // Add color over time modifier if we have color keyframes
         if !state.color_over_time.is_empty() {
             let mut gradient = Gradient::new();
             for &(t, ref color) in &state.color_over_time {
-                let vec4_color = bevy::math::Vec4::new(
+                let vec4_color = Vec4::new(
                     color.r() * color.i(),
                     color.g() * color.i(),
                     color.b() * color.i(),
@@ -185,99 +216,95 @@ impl ToHanabi
                 );
                 gradient.add_key(t, vec4_color);
             }
-            additional_render_modifiers
-                .push(Box::new(ColorOverLifetimeModifier { gradient }) as BoxedModifier);
+            all_render_modifiers
+                .push(Box::new(ColorOverLifetimeModifier::new(gradient)) as Box<dyn RenderModifier>);
         }
 
         // Add size over time modifier if we have size keyframes
         if !state.size_over_time.is_empty() {
             let mut gradient = Gradient::new();
             for &(t, size) in &state.size_over_time {
-                gradient.add_key(t, size);
+                gradient.add_key(t, Vec3::new(size.x, size.y, 1.0));
             }
-            additional_render_modifiers.push(Box::new(SizeOverLifetimeModifier {
+            all_render_modifiers.push(Box::new(SizeOverLifetimeModifier {
                 gradient,
                 screen_space_size: false,
-            }) as BoxedModifier);
+            }) as Box<dyn RenderModifier>);
         }
 
-        // Combine all render modifiers
-        let mut all_render_modifiers = render_modifiers;
-        all_render_modifiers.extend(additional_render_modifiers);
-
         // Build the effect asset
-        let effect = EffectAsset {
-            name: state.name.clone(),
-            capacity: state.capacity as u32,
-            spawner,
-            z_layer_2d: state.z_layer_2d,
-            simulation_space: state.simulation_space,
-            simulation_condition: state.simulation_condition,
-            init_modifiers,
-            update_modifiers,
-            render_modifiers: all_render_modifiers,
-            properties,
-            motion_integration: MotionIntegration::default(),
-            module,
-        };
+        let capacity = state.capacity.max(1) as u32;
+        let mut effect = EffectAsset::new(capacity, spawner, module)
+            .with_name(state.name.clone())
+            .with_simulation_space(state.simulation_space.into())
+            .with_simulation_condition(state.simulation_condition.into())
+            .with_motion_integration(MotionIntegration::default());
+        effect.z_layer_2d = state.z_layer_2d;
+
+        for modifier in init_modifiers {
+            effect = effect.add_modifier(ModifierContext::Init, modifier);
+        }
+        for modifier in update_modifiers {
+            effect = effect.add_modifier(ModifierContext::Update, modifier);
+        }
+        for modifier in all_render_modifiers {
+            effect = effect.add_render_modifier(modifier);
+        }
 
         Ok(effect)
     }
 
-    fn create_spawner(state: &AssetState) -> Result<Spawner, XError>
+    fn create_spawner(state: &AssetState) -> Result<SpawnerSettings, XError>
     {
         let spawner_data = &state.spawner;
 
-        // Ensure all spawner values are valid for Hanabi
         let num_particles_value = if spawner_data.num_particles < 0.0 {
-            1.0 // Default to 1.0 if negative
+            1.0
         } else {
             spawner_data.num_particles
         };
         let num_particles = CpuValue::Single(num_particles_value);
 
         let spawn_time_value = if spawner_data.spawn_time < 0.0 {
-            0.0 // Default to 0.0 if negative
+            0.0
         } else {
             spawner_data.spawn_time
         };
         let spawn_time = CpuValue::Single(spawn_time_value);
 
-        // Ensure period is always positive for Hanabi
-        let period_value = if spawner_data.period <= 0.0 {
-            1.0 // Default to 1.0 if period is invalid
+        let spawner = if spawner_data.cycle_count == 1 || spawner_data.period.is_infinite() {
+            SpawnerSettings::once(num_particles)
         } else {
-            spawner_data.period
-        };
-        let period = CpuValue::Single(period_value);
+            let period_value = if spawner_data.period <= 0.0 {
+                1.0
+            } else {
+                spawner_data.period
+            };
+            let period = CpuValue::Single(period_value);
 
-        // Determine spawner type based on values
-        let spawner = if spawner_data.period.is_infinite() {
-            // Once spawner
-            Spawner::once(num_particles, spawner_data.starts_immediately)
-        } else if (period_value - spawn_time_value).abs() < f32::EPSILON {
-            // Rate spawner (period == spawn_time means continuous)
-            Spawner::rate(num_particles)
-        } else if spawn_time_value < f32::EPSILON {
-            // Burst spawner (spawn_time == 0)
-            Spawner::burst(num_particles, period)
-        } else {
-            // General spawner
-            Spawner::new(num_particles, spawn_time, period)
+            if (period_value - spawn_time_value).abs() < f32::EPSILON {
+                SpawnerSettings::rate(num_particles)
+            } else if spawn_time_value < f32::EPSILON {
+                SpawnerSettings::burst(num_particles, period)
+            } else {
+                SpawnerSettings::new(num_particles, spawn_time, period, spawner_data.cycle_count)
+            }
         };
 
-        Ok(spawner.with_starts_active(spawner_data.starts_active))
+        Ok(spawner
+            .with_emit_on_start(spawner_data.starts_immediately)
+            .with_starts_active(spawner_data.starts_active))
     }
 
-    fn property(entry: &KeyValueEntry) -> Result<Property, XError>
+    fn property_value(value: &KeyValue) -> Value
     {
-        let value = match &entry.value {
+        match value {
             KeyValue::Float(f) => Value::Scalar(ScalarValue::Float(*f)),
             KeyValue::Integer(i) => Value::Scalar(ScalarValue::Int(*i)),
             KeyValue::Vec2(v) => Value::Vector((*v).into()),
             KeyValue::Vec3(v) => Value::Vector((*v).into()),
             KeyValue::Color(color) => {
-                let vec4 = bevy::math::Vec4::new(
+                let vec4 = Vec4::new(
                     color.r() * color.i(),
                     color.g() * color.i(),
                     color.b() * color.i(),
@@ -285,9 +312,7 @@ impl ToHanabi
                 );
                 Value::Vector(vec4.into())
             }
-        };
-
-        Ok(Property::new(entry.key.clone(), value))
+        }
     }
 
     fn init_modifier(modifier: &XInitModifier, module: &mut Module)
@@ -350,7 +375,7 @@ impl ToHanabi
             }
             XInitModifier::XSetVelocityTangent(m) => {
                 let origin = Self::convert_expr(&m.center, module)?;
-                let axis = module.lit(bevy::math::Vec3::Y); // Default axis since editor model doesn't have axis
+                let axis = module.lit(Vec3::Y); // Default axis since editor model doesn't have axis
                 let speed = Self::convert_expr(&m.speed, module)?;
 
                 Ok(Box::new(SetVelocityTangentModifier {
@@ -363,7 +388,7 @@ impl ToHanabi
                 let attribute = Self::convert_attr(&m.attr)?;
                 let value = Self::convert_expr(&m.value, module)?;
 
-                Ok(Box::new(SetAttributeModifier { attribute, value }))
+                Ok(Box::new(SetAttributeModifier::new(attribute, value)))
             }
         }
     }
@@ -374,51 +399,54 @@ impl ToHanabi
     ) -> Result<BoxedModifier, XError>
     {
         match modifier {
-            XUpdateModifier::XAccel(m) => Ok(Box::new(AccelModifier {
-                accel: Self::convert_expr(&m.accel, module)?,
-            })),
-            XUpdateModifier::XRadialAccel(m) => Ok(Box::new(RadialAccelModifier {
-                origin: Self::convert_expr(&m.origin, module)?,
-                accel:  Self::convert_expr(&m.accel, module)?,
-            })),
-            XUpdateModifier::XTangentAccel(m) => Ok(Box::new(TangentAccelModifier {
-                origin: Self::convert_expr(&m.origin, module)?,
-                axis:   Self::convert_expr(&m.axis, module)?,
-                accel:  Self::convert_expr(&m.accel, module)?,
-            })),
-            XUpdateModifier::XLinearDrag(m) => Ok(Box::new(LinearDragModifier {
-                drag: Self::convert_expr(&m.drag, module)?,
-            })),
-            XUpdateModifier::XSetAttribute(m) => Ok(Box::new(SetAttributeModifier {
-                attribute: Self::convert_attr(&m.attr)?,
-                value:     Self::convert_expr(&m.value, module)?,
-            })),
+            XUpdateModifier::XAccel(m) => Ok(Box::new(AccelModifier::new(Self::convert_expr(
+                &m.accel, module,
+            )?))),
+            XUpdateModifier::XRadialAccel(m) => Ok(Box::new(RadialAccelModifier::new(
+                Self::convert_expr(&m.origin, module)?,
+                Self::convert_expr(&m.accel, module)?,
+            ))),
+            XUpdateModifier::XTangentAccel(m) => Ok(Box::new(TangentAccelModifier::new(
+                Self::convert_expr(&m.origin, module)?,
+                Self::convert_expr(&m.axis, module)?,
+                Self::convert_expr(&m.accel, module)?,
+            ))),
+            XUpdateModifier::XLinearDrag(m) => Ok(Box::new(LinearDragModifier::new(
+                Self::convert_expr(&m.drag, module)?,
+            ))),
+            XUpdateModifier::XSetAttribute(m) => Ok(Box::new(SetAttributeModifier::new(
+                Self::convert_attr(&m.attr)?,
+                Self::convert_expr(&m.value, module)?,
+            ))),
         }
     }
 
     fn render_modifier(
         modifier: &XRenderModifier,
         _module: &mut Module,
-    ) -> Result<BoxedModifier, XError>
+    ) -> Result<Box<dyn RenderModifier>, XError>
     {
         match modifier {
-            XRenderModifier::XOrient(_) => Ok(Box::new(OrientAlongVelocityModifier)),
+            XRenderModifier::XOrient(m) => {
+                let mode = match m.mode {
+                    XOrientMode::ParallelCameraDepthPlane => OrientMode::ParallelCameraDepthPlane,
+                    XOrientMode::FaceCameraPosition => OrientMode::FaceCameraPosition,
+                    XOrientMode::AlongVelocity => OrientMode::AlongVelocity,
+                };
+                Ok(Box::new(OrientModifier::new(mode)))
+            }
         }
     }
 
     fn convert_expr(expr: &XExpr, module: &mut Module) -> Result<ExprHandle, XError>
     {
-        use crate::gui::expr::{XBinaryOp, XBuiltInOp, XUnaryOp, XValue};
-
         match expr {
             XExpr::Lit(value) => {
                 let hanabi_value = match value {
                     XValue::Float(f) => Value::Scalar(ScalarValue::Float(*f)),
                     XValue::Integer(i) => Value::Scalar(ScalarValue::Int(*i)),
-                    XValue::Vec2(x, y) => Value::Vector(bevy::math::Vec2::new(*x, *y).into()),
-                    XValue::Vec3(x, y, z) => {
-                        Value::Vector(bevy::math::Vec3::new(*x, *y, *z).into())
-                    }
+                    XValue::Vec2(x, y) => Value::Vector(Vec2::new(*x, *y).into()),
+                    XValue::Vec3(x, y, z) => Value::Vector(Vec3::new(*x, *y, *z).into()),
                 };
                 Ok(module.lit(hanabi_value))
             }
@@ -426,7 +454,12 @@ impl ToHanabi
                 let attr = Self::convert_attr_by_name(name)?;
                 Ok(module.attr(attr))
             }
-            XExpr::Prop(name) => Ok(module.prop(name.clone())),
+            XExpr::Prop(name) => {
+                let handle = module.get_property_by_name(name).ok_or_else(|| {
+                    XError::UnsupportedPropertyType(format!("Unknown property: {}", name))
+                })?;
+                Ok(module.prop(handle))
+            }
             XExpr::BuiltIn(op) => {
                 let hanabi_op = match op {
                     XBuiltInOp::Time => BuiltInOperator::Time,
@@ -459,39 +492,44 @@ impl ToHanabi
                 Ok(module.unary(hanabi_op, inner))
             }
             XExpr::Binary { left, op, right } => {
-                // Handle special vector construction cases first
                 match op {
                     XBinaryOp::Vec2 => {
-                        // For vec2, we need to evaluate the expressions and create a vector literal
-                        // This is a limitation - we can only create vector literals, not dynamic vector construction
-                        let x_val = Self::convert_scalar_expr(left, module)?;
-                        let y_val = Self::convert_scalar_expr(right, module)?;
-                        let vec2_value = Value::Vector(bevy::math::Vec2::new(x_val, y_val).into());
-                        return Ok(module.lit(vec2_value));
+                        if let (Ok(x_val), Ok(y_val)) = (
+                            Self::try_literal_scalar(left),
+                            Self::try_literal_scalar(right),
+                        ) {
+                            return Ok(module.lit(Value::Vector(Vec2::new(x_val, y_val).into())));
+                        }
+                        let x_handle = Self::convert_expr(left, module)?;
+                        let y_handle = Self::convert_expr(right, module)?;
+                        return Ok(module.vec2(x_handle, y_handle));
                     }
                     XBinaryOp::Vec3 => {
-                        // For vec3, we need to handle the nested structure: ((x, y), z)
-                        // The left should be a vec2 expression, and right is the z component
-                        // We need to extract x and y from the left vec2 expression
                         if let XExpr::Binary {
                             left: vec2_left,
                             op: XBinaryOp::Vec2,
                             right: vec2_right,
                         } = &**left
                         {
-                            let x_val = Self::convert_scalar_expr(vec2_left, module)?;
-                            let y_val = Self::convert_scalar_expr(vec2_right, module)?;
-                            let z_val = Self::convert_scalar_expr(right, module)?;
-                            let vec3_value =
-                                Value::Vector(bevy::math::Vec3::new(x_val, y_val, z_val).into());
-                            return Ok(module.lit(vec3_value));
+                            if let (Ok(x_val), Ok(y_val), Ok(z_val)) = (
+                                Self::try_literal_scalar(vec2_left),
+                                Self::try_literal_scalar(vec2_right),
+                                Self::try_literal_scalar(right),
+                            ) {
+                                return Ok(module
+                                    .lit(Value::Vector(Vec3::new(x_val, y_val, z_val).into())));
+                            }
+                            let x_handle = Self::convert_expr(vec2_left, module)?;
+                            let y_handle = Self::convert_expr(vec2_right, module)?;
+                            let z_handle = Self::convert_expr(right, module)?;
+                            return Ok(module.vec3(x_handle, y_handle, z_handle));
                         } else {
                             return Err(XError::UnknownBinaryOperator(
                                 "Vec3 requires nested Vec2 structure".to_string(),
                             ));
                         }
                     }
-                    _ => {} // Continue to normal binary operator handling
+                    _ => {}
                 }
 
                 let left_handle = Self::convert_expr(left, module)?;
@@ -510,7 +548,6 @@ impl ToHanabi
                     XBinaryOp::Dot => BinaryOperator::Dot,
                     XBinaryOp::Cross => BinaryOperator::Cross,
                     XBinaryOp::Vec2 | XBinaryOp::Vec3 => {
-                        // These cases are handled above, but we need to satisfy the match
                         unreachable!("Vec2 and Vec3 are handled above")
                     }
                     XBinaryOp::Eq => {
@@ -526,6 +563,17 @@ impl ToHanabi
                 };
                 Ok(module.binary(hanabi_op, left_handle, right_handle))
             }
+        }
+    }
+
+    fn try_literal_scalar(expr: &XExpr) -> Result<f32, XError>
+    {
+        match expr {
+            XExpr::Lit(XValue::Float(f)) => Ok(*f),
+            XExpr::Lit(XValue::Integer(i)) => Ok(*i as f32),
+            _ => Err(XError::ExpressionNotFound(
+                "Expected scalar literal expression".to_string(),
+            )),
         }
     }
 
@@ -572,72 +620,35 @@ impl ToHanabi
         }
     }
 
-    fn convert_scalar_expr(expr: &XExpr, module: &mut Module) -> Result<f32, XError>
-    {
-        let expr_handle = Self::convert_expr(expr, module)?;
-        match module.get(expr_handle) {
-            Some(Expr::Literal(lit)) => match &lit.value {
-                Value::Scalar(scalar) => match scalar {
-                    ScalarValue::Float(f) => Ok(*f),
-                    ScalarValue::Int(i) => Ok(*i as f32),
-                    _ => Err(XError::UnsupportedScalarType(format!("{:?}", scalar))),
-                },
-                _ => Err(XError::UnsupportedValueType(format!("{:?}", lit.value))),
-            },
-            _ => Err(XError::ExpressionNotFound(
-                "Expected literal expression".to_string(),
-            )),
-        }
-    }
-
-    fn create_force_field_modifier(
-        sources: &[XForceFieldSource],
+    fn conform_to_sphere_modifier(
+        source: &XForceFieldSource,
         module: &mut Module,
     ) -> Result<BoxedModifier, XError>
     {
-        // Convert Vec<ForceFieldSource> to array format required by Hanabi
-        let mut source_array =
-            [modifier::ForceFieldSource::default(); modifier::ForceFieldSource::MAX_SOURCES];
+        let origin = Self::convert_expr(&source.origin, module)?;
+        let radius = Self::convert_expr(&source.radius, module)?;
+        let influence_dist = Self::convert_expr(&source.influence_dist, module)?;
+        let attraction_accel = Self::convert_expr(&source.attraction_accel, module)?;
+        let max_attraction_speed = Self::convert_expr(&source.max_attraction_speed, module)?;
+        let shell_half_thickness = source
+            .shell_half_thickness
+            .as_ref()
+            .map(|e| Self::convert_expr(e, module))
+            .transpose()?;
+        let sticky_factor = source
+            .sticky_factor
+            .as_ref()
+            .map(|e| Self::convert_expr(e, module))
+            .transpose()?;
 
-        for (i, source) in sources
-            .iter()
-            .take(modifier::ForceFieldSource::MAX_SOURCES)
-            .enumerate()
-        {
-            // Convert position expression to Vec3
-            let position_expr = Self::convert_expr(&source.position, module)?;
-            let position = match module.get(position_expr) {
-                Some(Expr::Literal(lit)) => match &lit.value {
-                    Value::Vector(vector) => match vector.vector_type() {
-                        VectorType::VEC3F => {
-                            let values = vector.get_all::<f32>();
-                            bevy::math::Vec3::new(values[0], values[1], values[2])
-                        }
-                        _ => bevy::math::Vec3::ZERO,
-                    },
-                    _ => bevy::math::Vec3::ZERO,
-                },
-                _ => bevy::math::Vec3::ZERO,
-            };
-
-            // Convert scalar expressions to f32 values
-            let max_radius = Self::convert_scalar_expr(&source.max_radius, module)?;
-            let min_radius = Self::convert_scalar_expr(&source.min_radius, module)?;
-            let mass = Self::convert_scalar_expr(&source.mass, module)?;
-            let force_exponent = Self::convert_scalar_expr(&source.force_exponent, module)?;
-
-            source_array[i] = modifier::ForceFieldSource {
-                position,
-                max_radius,
-                min_radius,
-                mass,
-                force_exponent,
-                conform_to_sphere: source.conform_to_sphere,
-            };
-        }
-
-        Ok(Box::new(modifier::ForceFieldModifier {
-            sources: source_array,
+        Ok(Box::new(ConformToSphereModifier {
+            origin,
+            radius,
+            influence_dist,
+            attraction_accel,
+            max_attraction_speed,
+            shell_half_thickness,
+            sticky_factor,
         }))
     }
 }
@@ -648,8 +659,8 @@ pub struct AssetState
     pub name:                 String,
     pub capacity:             i32,
     pub z_layer_2d:           f32,
-    pub simulation_space:     SimulationSpace,
-    pub simulation_condition: SimulationCondition,
+    pub simulation_space:     XSimulationSpace,
+    pub simulation_condition: XSimulationCondition,
 
     pub spawner: SpawnerData,
 
@@ -673,33 +684,31 @@ impl FromHanabi
     pub fn asset_state(asset: &EffectAsset) -> Result<AssetState, XError>
     {
         let spawner = &asset.spawner;
-        let num_particles = spawner.num_particles.range()[0];
-        let spawn_time = spawner.spawn_time.range()[0];
-        let period = spawner.period.range()[0];
+        let num_particles = spawner.count().range()[0];
+        let spawn_time = spawner.spawn_duration().range()[0];
+        let period = spawner.period().range()[0];
+        let module = asset.module();
+
         let properties = asset
-            .properties
+            .properties()
             .iter()
             .filter_map(|prop| Self::prop(prop).ok())
             .collect();
 
         let init_modifiers = asset
-            .init_modifiers
-            .iter()
-            .filter_map(|modifier| Self::init_modifier(modifier, &asset.module).ok())
+            .init_modifiers()
+            .filter_map(|modifier| Self::init_modifier(modifier, module).ok())
             .collect();
 
-        // Extract update modifiers and force fields
+        // Extract update modifiers and conform-to-sphere force fields
         let mut update_modifiers = Vec::new();
         let mut force_fields: Vec<XForceFieldSource> = Vec::new();
 
-        for modifier in &asset.update_modifiers {
-            if let Ok(converted_modifier) = Self::update_modifier(modifier, &asset.module) {
+        for modifier in asset.update_modifiers() {
+            if let Ok(Some(source)) = Self::extract_force_field_source(modifier, module) {
+                force_fields.push(source);
+            } else if let Ok(converted_modifier) = Self::update_modifier(modifier, module) {
                 update_modifiers.push(converted_modifier);
-            }
-
-            // Check if this is a force field modifier and extract sources
-            if let Ok(sources) = Self::extract_force_field_sources(modifier) {
-                force_fields.extend(sources);
             }
         }
 
@@ -708,33 +717,29 @@ impl FromHanabi
         let mut color_over_time = Vec::new();
         let mut render_modifiers = Vec::new();
 
-        for modifier in &asset.render_modifiers {
-            // Try to extract as orient modifier first
-            if let Ok(orient_modifier) = Self::render_modifier_from_hanabi(modifier, &asset.module)
-            {
+        for modifier in asset.render_modifiers() {
+            if let Ok(orient_modifier) = Self::render_modifier_from_hanabi(modifier, module) {
                 render_modifiers.push(orient_modifier);
-            } else {
-                // Fall back to legacy render modifiers (size/color over time)
-                if let Ok((color_keys, size_keys)) = Self::render_modifier_legacy(modifier) {
-                    color_over_time.extend(color_keys);
-                    size_over_time.extend(size_keys);
-                }
+            } else if let Ok((color_keys, size_keys)) = Self::render_modifier_legacy(modifier) {
+                color_over_time.extend(color_keys);
+                size_over_time.extend(size_keys);
             }
         }
 
         Ok(AssetState {
             name: asset.name.clone(),
-            capacity: asset.capacity as i32,
+            capacity: asset.capacity() as i32,
             z_layer_2d: asset.z_layer_2d,
-            simulation_space: asset.simulation_space,
-            simulation_condition: asset.simulation_condition,
+            simulation_space: asset.simulation_space.into(),
+            simulation_condition: asset.simulation_condition.into(),
 
             spawner: SpawnerData {
                 num_particles,
                 spawn_time,
                 period,
-                starts_active: spawner.starts_active,
-                starts_immediately: spawner.starts_immediately,
+                cycle_count: spawner.cycle_count(),
+                starts_active: spawner.starts_active(),
+                starts_immediately: spawner.emits_on_start(),
             },
 
             size_over_time,
@@ -770,9 +775,7 @@ impl FromHanabi
                 }
                 VectorType::VEC3F => {
                     let values = vector.get_all::<f32>();
-                    Ok(KeyValue::Vec3(bevy::math::Vec3::new(
-                        values[0], values[1], values[2],
-                    )))
+                    Ok(KeyValue::Vec3(Vec3::new(values[0], values[1], values[2])))
                 }
                 VectorType::VEC4F => {
                     let values = vector.get_all::<f32>();
@@ -794,68 +797,75 @@ impl FromHanabi
         Ok(KeyValueEntry::new(prop.name().to_string(), key_value))
     }
 
-    fn init_modifier(bm: &BoxedModifier, m: &Module) -> Result<XInitModifier, XError>
+    fn expr_from_handle(handle: ExprHandle, m: &Module) -> Result<XExpr, XError>
     {
-        // Check if this is an init modifier first
-        if bm.as_init().is_none() {
+        let expr = m
+            .get(handle)
+            .ok_or_else(|| XError::ExpressionNotFound(format!("Handle {:?}", handle)))?;
+        Self::xepr(expr, m)
+    }
+
+    fn init_modifier(modifier: &dyn Modifier, m: &Module) -> Result<XInitModifier, XError>
+    {
+        if !modifier.context().contains(ModifierContext::Init) {
             return Err(XError::UnsupportedModifierType(
                 "Not an init modifier".to_string(),
             ));
         }
 
-        let any_mod = bm.as_any();
-        if let Some(c) = any_mod.downcast_ref::<SetPositionCircleModifier>() {
+        let reflect = modifier.as_reflect();
+        if let Some(c) = reflect.downcast_ref::<SetPositionCircleModifier>() {
             Ok(XInitModifier::XSetPositionCircle(
                 XSetPositionCircleModifier {
-                    center:    Self::xepr(m.get(c.center).unwrap(), m)?,
-                    axis:      Self::xepr(m.get(c.axis).unwrap(), m)?,
-                    radius:    Self::xepr(m.get(c.radius).unwrap(), m)?,
+                    center:    Self::expr_from_handle(c.center, m)?,
+                    axis:      Self::expr_from_handle(c.axis, m)?,
+                    radius:    Self::expr_from_handle(c.radius, m)?,
                     dimension: Self::convert_shape_dimension(c.dimension),
                 },
             ))
-        } else if let Some(s) = any_mod.downcast_ref::<SetPositionSphereModifier>() {
+        } else if let Some(s) = reflect.downcast_ref::<SetPositionSphereModifier>() {
             Ok(XInitModifier::XSetPositionSphere(
                 XSetPositionSphereModifier {
-                    center:    Self::xepr(m.get(s.center).unwrap(), m)?,
-                    radius:    Self::xepr(m.get(s.radius).unwrap(), m)?,
+                    center:    Self::expr_from_handle(s.center, m)?,
+                    radius:    Self::expr_from_handle(s.radius, m)?,
                     dimension: Self::convert_shape_dimension(s.dimension),
                 },
             ))
-        } else if let Some(c) = any_mod.downcast_ref::<SetPositionCone3dModifier>() {
+        } else if let Some(c) = reflect.downcast_ref::<SetPositionCone3dModifier>() {
             Ok(XInitModifier::XSetPositionCone3d(
                 XSetPositionCone3dModifier {
-                    height:      Self::xepr(m.get(c.height).unwrap(), m)?,
-                    base_radius: Self::xepr(m.get(c.base_radius).unwrap(), m)?,
-                    top_radius:  Self::xepr(m.get(c.top_radius).unwrap(), m)?,
+                    height:      Self::expr_from_handle(c.height, m)?,
+                    base_radius: Self::expr_from_handle(c.base_radius, m)?,
+                    top_radius:  Self::expr_from_handle(c.top_radius, m)?,
                     dimension:   Self::convert_shape_dimension(c.dimension),
                 },
             ))
-        } else if let Some(v) = any_mod.downcast_ref::<SetVelocityCircleModifier>() {
+        } else if let Some(v) = reflect.downcast_ref::<SetVelocityCircleModifier>() {
             Ok(XInitModifier::XSetVelocityCircle(
                 XSetVelocityCircleModifier {
-                    center: Self::xepr(m.get(v.center).unwrap(), m)?,
-                    axis:   Self::xepr(m.get(v.axis).unwrap(), m)?,
-                    speed:  Self::xepr(m.get(v.speed).unwrap(), m)?,
+                    center: Self::expr_from_handle(v.center, m)?,
+                    axis:   Self::expr_from_handle(v.axis, m)?,
+                    speed:  Self::expr_from_handle(v.speed, m)?,
                 },
             ))
-        } else if let Some(v) = any_mod.downcast_ref::<SetVelocitySphereModifier>() {
+        } else if let Some(v) = reflect.downcast_ref::<SetVelocitySphereModifier>() {
             Ok(XInitModifier::XSetVelocitySphere(
                 XSetVelocitySphereModifier {
-                    center: Self::xepr(m.get(v.center).unwrap(), m)?,
-                    speed:  Self::xepr(m.get(v.speed).unwrap(), m)?,
+                    center: Self::expr_from_handle(v.center, m)?,
+                    speed:  Self::expr_from_handle(v.speed, m)?,
                 },
             ))
-        } else if let Some(v) = any_mod.downcast_ref::<SetVelocityTangentModifier>() {
+        } else if let Some(v) = reflect.downcast_ref::<SetVelocityTangentModifier>() {
             Ok(XInitModifier::XSetVelocityTangent(
                 XSetVelocityTangentModifier {
-                    center: Self::xepr(m.get(v.origin).unwrap(), m)?,
-                    speed:  Self::xepr(m.get(v.speed).unwrap(), m)?,
+                    center: Self::expr_from_handle(v.origin, m)?,
+                    speed:  Self::expr_from_handle(v.speed, m)?,
                 },
             ))
-        } else if let Some(a) = any_mod.downcast_ref::<SetAttributeModifier>() {
+        } else if let Some(a) = reflect.downcast_ref::<SetAttributeModifier>() {
             Ok(XInitModifier::XSetAttribute(XSetAttributeModifier {
                 attr:  Self::attr(&a.attribute)?,
-                value: Self::xepr(m.get(a.value).unwrap(), m)?,
+                value: Self::expr_from_handle(a.value, m)?,
             }))
         } else {
             Err(XError::UnsupportedModifierType(
@@ -864,38 +874,44 @@ impl FromHanabi
         }
     }
 
-    fn update_modifier(bm: &BoxedModifier, m: &Module) -> Result<XUpdateModifier, XError>
+    fn update_modifier(modifier: &dyn Modifier, m: &Module) -> Result<XUpdateModifier, XError>
     {
-        if bm.as_update().is_none() {
+        if !modifier.context().contains(ModifierContext::Update) {
             return Err(XError::UnsupportedModifierType(
                 "Not an update modifier".to_string(),
             ));
         }
 
-        let any_mod = bm.as_any();
-        if let Some(l) = any_mod.downcast_ref::<LinearDragModifier>() {
+        let reflect = modifier.as_reflect();
+        if let Some(l) = reflect.downcast_ref::<LinearDragModifier>() {
             Ok(XUpdateModifier::XLinearDrag(XLinearDragModifier {
-                drag: Self::xepr(m.get(l.drag).unwrap(), m)?,
+                drag: Self::expr_from_handle(l.drag, m)?,
             }))
-        } else if let Some(a) = any_mod.downcast_ref::<AccelModifier>() {
+        } else if let Some(a) = reflect.downcast_ref::<AccelModifier>() {
+            let accel = reflected_expr_handle(a, "accel")?;
             Ok(XUpdateModifier::XAccel(XAccelModifier {
-                accel: Self::xepr(m.get(a.accel).unwrap(), m)?,
+                accel: Self::expr_from_handle(accel, m)?,
             }))
-        } else if let Some(r) = any_mod.downcast_ref::<RadialAccelModifier>() {
+        } else if let Some(r) = reflect.downcast_ref::<RadialAccelModifier>() {
+            let origin = reflected_expr_handle(r, "origin")?;
+            let accel = reflected_expr_handle(r, "accel")?;
             Ok(XUpdateModifier::XRadialAccel(XRadialAccelModifier {
-                origin: Self::xepr(m.get(r.origin).unwrap(), m)?,
-                accel:  Self::xepr(m.get(r.accel).unwrap(), m)?,
+                origin: Self::expr_from_handle(origin, m)?,
+                accel:  Self::expr_from_handle(accel, m)?,
             }))
-        } else if let Some(t) = any_mod.downcast_ref::<TangentAccelModifier>() {
+        } else if let Some(t) = reflect.downcast_ref::<TangentAccelModifier>() {
+            let origin = reflected_expr_handle(t, "origin")?;
+            let axis = reflected_expr_handle(t, "axis")?;
+            let accel = reflected_expr_handle(t, "accel")?;
             Ok(XUpdateModifier::XTangentAccel(XTangentAccelModifier {
-                origin: Self::xepr(m.get(t.origin).unwrap(), m)?,
-                axis:   Self::xepr(m.get(t.axis).unwrap(), m)?,
-                accel:  Self::xepr(m.get(t.accel).unwrap(), m)?,
+                origin: Self::expr_from_handle(origin, m)?,
+                axis:   Self::expr_from_handle(axis, m)?,
+                accel:  Self::expr_from_handle(accel, m)?,
             }))
-        } else if let Some(attr_mod) = any_mod.downcast_ref::<SetAttributeModifier>() {
+        } else if let Some(attr_mod) = reflect.downcast_ref::<SetAttributeModifier>() {
             Ok(XUpdateModifier::XSetAttribute(XSetAttributeModifier {
                 attr:  Self::attr(&attr_mod.attribute)?,
-                value: Self::xepr(m.get(attr_mod.value).unwrap(), m)?,
+                value: Self::expr_from_handle(attr_mod.value, m)?,
             }))
         } else {
             Err(XError::UnsupportedModifierType(
@@ -946,7 +962,15 @@ impl FromHanabi
         match expr {
             Expr::Literal(lit) => Self::convert_literal_value(&lit.value),
             Expr::Attribute(attr) => Ok(XExpr::Attr(attr.attr.name().to_string())),
-            Expr::Property(prop) => Ok(XExpr::Prop(prop.property_name.clone())),
+            Expr::Property(prop) => {
+                let property = m.get_property(prop.property).ok_or_else(|| {
+                    XError::UnsupportedPropertyType(format!(
+                        "Unknown property handle: {:?}",
+                        prop.property
+                    ))
+                })?;
+                Ok(XExpr::Prop(property.name().to_string()))
+            }
             Expr::BuiltIn(builtin) => Ok(XExpr::BuiltIn(Self::convert_builtin_operator(
                 &builtin.operator,
             )?)),
@@ -956,7 +980,7 @@ impl FromHanabi
                 })?;
                 let converted_inner = Self::xepr(inner_expr, m)?;
                 Ok(XExpr::unary(
-                    Self::convert_unary_operator(op.clone())?,
+                    Self::convert_unary_operator(*op)?,
                     converted_inner,
                 ))
             }
@@ -974,10 +998,26 @@ impl FromHanabi
                 let converted_right = Self::xepr(right_expr, m)?;
                 Ok(XExpr::binary(
                     converted_left,
-                    Self::convert_binary_operator(op.clone())?,
+                    Self::convert_binary_operator(*op)?,
                     converted_right,
                 ))
             }
+            Expr::Ternary {
+                op: TernaryOperator::Vec3,
+                first,
+                second,
+                third,
+            } => {
+                let x = Self::expr_from_handle(*first, m)?;
+                let y = Self::expr_from_handle(*second, m)?;
+                let z = Self::expr_from_handle(*third, m)?;
+                Ok(XExpr::binary(
+                    XExpr::binary(x, XBinaryOp::Vec2, y),
+                    XBinaryOp::Vec3,
+                    z,
+                ))
+            }
+            other => Err(XError::UnsupportedValueType(format!("{:?}", other))),
         }
     }
 
@@ -1013,6 +1053,7 @@ impl FromHanabi
             BuiltInOperator::Time => Ok(XBuiltInOp::Time),
             BuiltInOperator::DeltaTime => Ok(XBuiltInOp::DeltaTime),
             BuiltInOperator::Rand(_) => Ok(XBuiltInOp::Rand),
+            _ => Err(XError::UnknownBuiltInOperator(format!("{:?}", op))),
         }
     }
 
@@ -1025,6 +1066,7 @@ impl FromHanabi
             UnaryOperator::Normalize => Ok(XUnaryOp::Norm),
             UnaryOperator::Cos => Ok(XUnaryOp::Cos),
             UnaryOperator::Sin => Ok(XUnaryOp::Sin),
+            _ => Err(XError::UnknownUnaryOperator(format!("{:?}", op))),
         }
     }
 
@@ -1043,23 +1085,23 @@ impl FromHanabi
             BinaryOperator::Max => Ok(XBinaryOp::Max),
             BinaryOperator::Dot => Ok(XBinaryOp::Dot),
             BinaryOperator::Cross => Ok(XBinaryOp::Cross),
-            BinaryOperator::UniformRand => Err(XError::UnknownBinaryOperator(
-                "UniformRand not supported in editor expressions".to_string(),
-            )),
+            BinaryOperator::Vec2 => Ok(XBinaryOp::Vec2),
+            _ => Err(XError::UnknownBinaryOperator(format!("{:?}", op))),
         }
     }
 
     fn render_modifier_from_hanabi(
-        bm: &BoxedModifier,
+        rm: &dyn RenderModifier,
         _m: &Module,
     ) -> Result<XRenderModifier, XError>
     {
-        let any_mod = bm.as_any();
-
-        if let Some(_) = any_mod.downcast_ref::<OrientAlongVelocityModifier>() {
-            Ok(XRenderModifier::XOrient(XOrientModifier {
-                mode: XOrientMode::AlongVelocity,
-            }))
+        if let Some(o) = rm.as_reflect().downcast_ref::<OrientModifier>() {
+            let mode = match o.mode {
+                OrientMode::ParallelCameraDepthPlane => XOrientMode::ParallelCameraDepthPlane,
+                OrientMode::FaceCameraPosition => XOrientMode::FaceCameraPosition,
+                OrientMode::AlongVelocity => XOrientMode::AlongVelocity,
+            };
+            Ok(XRenderModifier::XOrient(XOrientModifier { mode }))
         } else {
             Err(XError::UnsupportedModifierType(
                 "Unknown render modifier type".to_string(),
@@ -1067,20 +1109,15 @@ impl FromHanabi
         }
     }
 
-    fn render_modifier_legacy(bm: &BoxedModifier)
-    -> Result<(Vec<TimeColor>, Vec<TimeVec2>), XError>
+    fn render_modifier_legacy(
+        rm: &dyn RenderModifier,
+    ) -> Result<(Vec<TimeColor>, Vec<TimeVec2>), XError>
     {
-        if bm.as_render().is_none() {
-            return Err(XError::UnsupportedModifierType(
-                "Not a render modifier".to_string(),
-            ));
-        }
-
-        let any_mod = bm.as_any();
+        let reflect = rm.as_reflect();
         let mut color_keys = Vec::new();
         let mut size_keys = Vec::new();
 
-        if let Some(c) = any_mod.downcast_ref::<ColorOverLifetimeModifier>() {
+        if let Some(c) = reflect.downcast_ref::<ColorOverLifetimeModifier>() {
             for key in c.gradient.keys() {
                 let color = key.value;
                 let max_rgb = color.x.max(color.y).max(color.z);
@@ -1097,12 +1134,11 @@ impl FromHanabi
                         intensity,
                     )
                 };
-                color_keys.push((key.ratio, hdr_color));
+                color_keys.push((key.ratio(), hdr_color));
             }
-        } else if let Some(s) = any_mod.downcast_ref::<SizeOverLifetimeModifier>() {
-            // Convert gradient keys to size keyframes
+        } else if let Some(s) = reflect.downcast_ref::<SizeOverLifetimeModifier>() {
             for key in s.gradient.keys() {
-                size_keys.push((key.ratio, key.value));
+                size_keys.push((key.ratio(), Vec2::new(key.value.x, key.value.y)));
             }
         } else {
             return Err(XError::UnsupportedModifierType(
@@ -1113,55 +1149,32 @@ impl FromHanabi
         Ok((color_keys, size_keys))
     }
 
-    fn extract_force_field_sources(bm: &BoxedModifier) -> Result<Vec<XForceFieldSource>, XError>
+    fn extract_force_field_source(
+        modifier: &dyn Modifier,
+        m: &Module,
+    ) -> Result<Option<XForceFieldSource>, XError>
     {
-        let any_mod = bm.as_any();
-
-        if let Some(force_field) = any_mod.downcast_ref::<modifier::ForceFieldModifier>() {
-            let mut sources = Vec::new();
-
-            for source in &force_field.sources {
-                // Only include sources with non-zero mass (active sources)
-                if source.mass > 0.0 {
-                    sources.push(XForceFieldSource {
-                        position:          Self::xepr(
-                            &Expr::Literal(LiteralExpr {
-                                value: Value::Vector(source.position.into()),
-                            }),
-                            &Module::default(),
-                        )?,
-                        max_radius:        Self::xepr(
-                            &Expr::Literal(LiteralExpr {
-                                value: Value::Scalar(ScalarValue::Float(source.max_radius)),
-                            }),
-                            &Module::default(),
-                        )?,
-                        min_radius:        Self::xepr(
-                            &Expr::Literal(LiteralExpr {
-                                value: Value::Scalar(ScalarValue::Float(source.min_radius)),
-                            }),
-                            &Module::default(),
-                        )?,
-                        mass:              Self::xepr(
-                            &Expr::Literal(LiteralExpr {
-                                value: Value::Scalar(ScalarValue::Float(source.mass)),
-                            }),
-                            &Module::default(),
-                        )?,
-                        force_exponent:    Self::xepr(
-                            &Expr::Literal(LiteralExpr {
-                                value: Value::Scalar(ScalarValue::Float(source.force_exponent)),
-                            }),
-                            &Module::default(),
-                        )?,
-                        conform_to_sphere: source.conform_to_sphere,
-                    });
-                }
-            }
-
-            Ok(sources)
+        if let Some(conform) = modifier
+            .as_reflect()
+            .downcast_ref::<ConformToSphereModifier>()
+        {
+            Ok(Some(XForceFieldSource {
+                origin:               Self::expr_from_handle(conform.origin, m)?,
+                radius:               Self::expr_from_handle(conform.radius, m)?,
+                influence_dist:       Self::expr_from_handle(conform.influence_dist, m)?,
+                attraction_accel:     Self::expr_from_handle(conform.attraction_accel, m)?,
+                max_attraction_speed: Self::expr_from_handle(conform.max_attraction_speed, m)?,
+                shell_half_thickness: conform
+                    .shell_half_thickness
+                    .map(|h| Self::expr_from_handle(h, m))
+                    .transpose()?,
+                sticky_factor:        conform
+                    .sticky_factor
+                    .map(|h| Self::expr_from_handle(h, m))
+                    .transpose()?,
+            }))
         } else {
-            Ok(vec![])
+            Ok(None)
         }
     }
 }
