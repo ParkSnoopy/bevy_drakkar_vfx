@@ -1,7 +1,7 @@
 [package]
 name = "bevy_drakkar_vfx"
 edition = "2024"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["ParkSnoopy <117149837+ParkSnoopy@users.noreply.github.com>"]
 description = "Drakkar VFX"
 license = "Apache-2.0"
@@ -20,9 +20,8 @@ name = "bevy-drakkar-vfx"
 path = "src/bin/gui.rs"
 
 [dependencies]
-bevy_hanabi = { version = "0.20", default-features = false, features = ["2d", "3d"] }
-
-anyhow = { version = "1.0" }
+anyhow = "1"
+autopilot = "0.4"
 bevy = { version = "0.20", default-features = false, features = [
     "default_app",
     "2d_bevy_render",
@@ -38,45 +37,38 @@ bevy = { version = "0.20", default-features = false, features = [
     "wayland",
     "x11",
 ] }
+bevy_hanabi = { version = "0.20", default-features = false, features = ["2d", "3d"] }
+clap = { version = "4", features = ["derive"] }
 gix = { version = "0.72", default-features = false, features = [
     "index",
     "status",
     "parallel",
     "worktree-mutation",
 ] }
-thiserror = { version = "2.0" }
-gpui = { git = "https://github.com/zed-industries/zed", rev = "1220049089cb35c5b7ea89b1231b4049c164718a" }
+gpui = "0.2"
 kanal = { version = "0.1", default-features = false, features = ["async"] }
-libc = { version = "0.2" }
-open = { version = "5.0" }
-ron = { version = "0.12" }
-serde = { version = "1.0" }
-serde_json = { version = "1.0" }
+open = "5"
+ron = "0.12"
+serde = "1"
+serde_json = "1"
+strum = { version = "0.27", default-features = false, features = ["derive"] }
+thiserror = "2"
 tracing = { version = "0.1", default-features = false }
 tracing-subscriber = { version = "0.3", default-features = false }
-unicode-segmentation = { version = "1.12.0" }
-clap = { version = "4.5", default-features = true, features = ["derive"] }
-strum = { version = "0.27", default-features = false, features = ["derive"] }
-strum_macros = { version = "0.27", default-features = false }
-autopilot = { version = "0.4.1" }
+unicode-segmentation = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [build-dependencies]
-vergen-gix = { version = "1.0.9", features = ["build", "cargo", "rustc", "si"] }
+vergen-gix = { version = "9", features = ["build", "rustc"] }
 
 [profile.release]
-debug = false
-lto = true
 opt-level = 3
 panic = "unwind"
-strip = "debuginfo"
 
 [profile.dev.package."*"]
 opt-level = 3
-debug = true
-incremental = true
 
 [profile.dev]
 opt-level = 0
-debug = true
-incremental = true
-rpath = true

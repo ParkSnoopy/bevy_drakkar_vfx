@@ -13,7 +13,6 @@ use gpui::{
     Focusable,
     IntoElement,
     ParentElement,
-    Pixels,
     SharedString,
     Styled,
     WeakEntity,
@@ -270,7 +269,7 @@ impl FileItem
                 .with_text_color_unfocused(text_secondary())
                 .with_color_variant(ColorVariant::Ghost)
                 .with_size_variant(SizeVariant::Medium)
-                .with_padding(Pixels(0.0), Pixels(0.0))
+                .with_padding(px(0.0), px(0.0))
         });
 
         cx.subscribe(&text_input, Self::on_text_input_event)
@@ -477,9 +476,9 @@ impl FileItem
             return;
         }
 
-        if ev.down.click_count == 1 {
+        if ev.click_count() == 1 {
             Self::set_select(this, window, cx);
-        } else if ev.down.click_count == 2 {
+        } else if ev.click_count() == 2 {
             Self::set_enter_edit_mode(this, window, cx);
         }
     }

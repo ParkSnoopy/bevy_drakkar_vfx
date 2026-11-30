@@ -728,7 +728,7 @@ where
         // Fallback for first click: estimate position based on text length and click position
         // This is a rough approximation but better than always positioning at the end
         let estimated_char_width = px(8.0); // Rough estimate of character width
-        let estimated_text_width = self.content.len() as f32 * estimated_char_width.0;
+        let estimated_text_width = self.content.len() as f32 * f32::from(estimated_char_width);
 
         // Get padding and border width for bounds estimation
         let (padding_x, _) = match self.size_variant {
@@ -740,7 +740,7 @@ where
 
         // Estimate the click position relative to text start
         let click_x = position.x - padding_x - border_width;
-        let percentage = (click_x.0 / estimated_text_width).clamp(0.0, 1.0);
+        let percentage = (f32::from(click_x) / estimated_text_width).clamp(0.0, 1.0);
 
         (self.content.len() as f32 * percentage) as usize
     }

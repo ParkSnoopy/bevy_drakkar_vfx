@@ -1,4 +1,4 @@
-use strum_macros::{Display, EnumIter, EnumString};
+use strum::{Display, EnumIter, EnumString};
 
 // ====================
 // Editor.

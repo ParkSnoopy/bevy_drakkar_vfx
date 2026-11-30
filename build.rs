@@ -13,17 +13,13 @@ fn main() -> Result<(), Box<dyn Error>>
     println!("cargo:rustc-env=BUILD_OS={}", os);
 
     let build = vergen_gix::BuildBuilder::all_build()?;
-    let cargo = vergen_gix::CargoBuilder::all_cargo()?;
     let gitcl = vergen_gix::GixBuilder::all_git()?;
     let rustc = vergen_gix::RustcBuilder::all_rustc()?;
-    let si = vergen_gix::SysinfoBuilder::all_sysinfo()?;
 
     vergen_gix::Emitter::default()
         .add_instructions(&build)?
-        .add_instructions(&cargo)?
         .add_instructions(&gitcl)?
         .add_instructions(&rustc)?
-        .add_instructions(&si)?
         .emit()?;
 
     Ok(())

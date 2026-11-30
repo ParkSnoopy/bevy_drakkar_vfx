@@ -322,7 +322,7 @@ impl Render for Slider
                                         .absolute()
                                         .left_0()
                                         .right_0()
-                                        .top(px(height.0 / 2.0 - track_height.0 / 2.0))
+                                        .top(height / 2.0 - track_height / 2.0)
                                         .h(track_height)
                                         .bg(background_darker())
                                         .rounded_full()
@@ -335,14 +335,15 @@ impl Render for Slider
                                         .absolute()
                                         .left_0()
                                         .w(px({
-                                            let width = if self.bounds.size.width.0 > 0.0 {
-                                                self.bounds.size.width.0
+                                            let bounds_w = f32::from(self.bounds.size.width);
+                                            let width = if bounds_w > 0.0 {
+                                                bounds_w
                                             } else {
                                                 200.0 // Default width
                                             };
                                             (progress * width).max(0.0).min(width)
                                         }))
-                                        .top(px(height.0 / 2.0 - track_height.0 / 2.0))
+                                        .top(height / 2.0 - track_height / 2.0)
                                         .h(track_height)
                                         .bg(button_primary())
                                         .rounded_full(),
@@ -373,15 +374,17 @@ impl Render for Slider
                                         ))
                                         .absolute()
                                         .left(px({
-                                            let width = if self.bounds.size.width.0 > 0.0 {
-                                                self.bounds.size.width.0
+                                            let bounds_w = f32::from(self.bounds.size.width);
+                                            let width = if bounds_w > 0.0 {
+                                                bounds_w
                                             } else {
                                                 200.0 // Default width
                                             };
-                                            (progress * width - thumb_size.0 / 2.0)
-                                                .max(-(thumb_size.0 / 2.0))
+                                            let thumb_px = f32::from(thumb_size);
+                                            (progress * width - thumb_px / 2.0)
+                                                .max(-(thumb_px / 2.0))
                                         }))
-                                        .top(px(height.0 / 2.0 - thumb_size.0 / 2.0))
+                                        .top(height / 2.0 - thumb_size / 2.0)
                                         .w(thumb_size)
                                         .h(thumb_size)
                                         .bg(thumb_color)

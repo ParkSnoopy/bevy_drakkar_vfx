@@ -12,7 +12,6 @@ use gpui::{
     Entity,
     IntoElement,
     ParentElement,
-    Pixels,
     ScrollStrategy,
     SharedString,
     Styled,
@@ -99,7 +98,7 @@ impl FileBrowser
                 .with_max_length(32)
                 .with_size_variant(SizeVariant::Medium)
                 .with_border_radius(BorderRadius::Medium)
-                .with_padding_x(Pixels(4.0))
+                .with_padding_x(px(4.0))
                 .with_text_color_focused(border_active())
                 .with_text_color_unfocused(text_secondary())
                 .with_full_width(true)
