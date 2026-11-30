@@ -6,6 +6,7 @@ use std::f32::consts::FRAC_PI_2;
 use bevy::app::AppExit;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::{ClearColorConfig, Hdr, ScalingMode};
+use bevy::core_pipeline::core_3d::{AlphaMask3d, Opaque3d};
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
 use bevy::input::mouse::{MouseMotion, MouseWheel};
@@ -14,8 +15,10 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::picking::hover::Hovered;
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
-use bevy::render::RenderPlugin;
+use bevy::render::render_phase::ViewBinnedRenderPhases;
 use bevy::render::settings::{RenderCreation, WgpuFeatures, WgpuSettings};
+use bevy::render::sync_world::MainEntity;
+use bevy::render::{Extract, ExtractSchedule, RenderApp, RenderPlugin};
 use bevy::ui::{BackgroundColor as UiBackgroundColor, BorderColor, Pressed, Val};
 use bevy::ui_widgets::{Activate, Button as UiButton, observe};
 use bevy::window::WindowResolution;
@@ -99,6 +102,7 @@ pub fn viewer_main()
                 }),
         )
         .add_plugins(HanabiPlugin)
+        .add_plugins(HanabiBinnedPhaseCleanupPlugin)
         .add_plugins(FrameTimeDiagnosticsPlugin::default())
         .add_plugins(ServerPlugin)
         .init_resource::<CameraController>()
@@ -125,6 +129,38 @@ pub fn viewer_main()
         )
         .add_systems(Update, sys_render_force_field_gizmos)
         .run();
+}
+
+/// Workaround for upstream `bevy_hanabi 0.20` leaving stale `TemporaryRenderEntity` handles
+/// in Bevy's retained `AlphaMask3d`/`Opaque3d` binned render phases when effects despawn or swap.
+struct HanabiBinnedPhaseCleanupPlugin;
+
+impl Plugin for HanabiBinnedPhaseCleanupPlugin
+{
+    fn build(&self, app: &mut App)
+    {
+        if let Some(render_app) = app.get_sub_app_mut(RenderApp) {
+            render_app.add_systems(ExtractSchedule, sys_prune_hanabi_binned_phases);
+        }
+    }
+}
+
+fn sys_prune_hanabi_binned_phases(
+    active: Extract<Query<Entity, With<ParticleEffectEntity>>>,
+    mut removed: Extract<RemovedComponents<ParticleEffectEntity>>,
+    mut alpha_mask_phases: ResMut<ViewBinnedRenderPhases<AlphaMask3d>>,
+    mut opaque_phases: ResMut<ViewBinnedRenderPhases<Opaque3d>>,
+)
+{
+    for entity in active.iter().chain(removed.read()) {
+        let main_entity = MainEntity::from(entity);
+        for phase in alpha_mask_phases.values_mut() {
+            phase.remove(main_entity);
+        }
+        for phase in opaque_phases.values_mut() {
+            phase.remove(main_entity);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

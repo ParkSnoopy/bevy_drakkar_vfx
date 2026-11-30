@@ -16,6 +16,7 @@ use bevy_hanabi::graph::{
 };
 use bevy_hanabi::{
     AccelModifier,
+    AlphaMode,
     Attribute,
     BoxedModifier,
     ColorOverLifetimeModifier,
@@ -82,7 +83,7 @@ use crate::gui::models::modifier::{
     XTangentAccelModifier,
     XUpdateModifier,
 };
-use crate::gui::models::{XDimension, XSimulationCondition, XSimulationSpace};
+use crate::gui::models::{XAlphaMode, XDimension, XSimulationCondition, XSimulationSpace};
 
 pub type TimeVec2 = (f32, Vec2);
 pub type TimeColor = (f32, HdrColor);
@@ -239,12 +240,23 @@ impl ToHanabi
             }) as Box<dyn RenderModifier>);
         }
 
+        // Resolve alpha mode before moving module into EffectAsset
+        let alpha_mode = match state.alpha_mode {
+            XAlphaMode::Blend => AlphaMode::Blend,
+            XAlphaMode::Premultiply => AlphaMode::Premultiply,
+            XAlphaMode::Add => AlphaMode::Add,
+            XAlphaMode::Multiply => AlphaMode::Multiply,
+            XAlphaMode::Mask => AlphaMode::Mask(module.lit(0.5_f32)),
+            XAlphaMode::Opaque => AlphaMode::Opaque,
+        };
+
         // Build the effect asset
         let capacity = state.capacity.max(1) as u32;
         let mut effect = EffectAsset::new(capacity, spawner, module)
             .with_name(state.name.clone())
             .with_simulation_space(state.simulation_space.into())
             .with_simulation_condition(state.simulation_condition.into())
+            .with_alpha_mode(alpha_mode)
             .with_motion_integration(MotionIntegration::default());
         effect.z_layer_2d = state.z_layer_2d;
 
@@ -685,6 +697,7 @@ pub struct AssetState
     pub z_layer_2d:           f32,
     pub simulation_space:     XSimulationSpace,
     pub simulation_condition: XSimulationCondition,
+    pub alpha_mode:           XAlphaMode,
 
     pub spawner: SpawnerData,
 
@@ -756,6 +769,7 @@ impl FromHanabi
             z_layer_2d: asset.z_layer_2d,
             simulation_space: asset.simulation_space.into(),
             simulation_condition: asset.simulation_condition.into(),
+            alpha_mode: (&asset.alpha_mode).into(),
 
             spawner: SpawnerData {
                 num_particles,

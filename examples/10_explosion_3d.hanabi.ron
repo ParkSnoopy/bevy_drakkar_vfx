@@ -2,7 +2,7 @@
   name: "Explosion3D",
   capacity: 2048,
   spawner: (
-    count: Single(190.0),
+    count: Single(68.0),
     spawn_duration: Single(0.0),
     period: Single(1.6),
     cycle_count: 0,
@@ -71,23 +71,27 @@
           keys: [
             (
               ratio: 0.0,
-              value: (4.2, 3.57, 1.4699999, 1.0),
+              value: (3.8, 3.3439999, 1.7099999, 1.0),
             ),
             (
-              ratio: 0.16,
-              value: (3.4, 1.428, 0.272, 0.96),
+              ratio: 0.14,
+              value: (3.2, 1.408, 0.256, 1.0),
             ),
             (
-              ratio: 0.38,
-              value: (1.19, 0.392, 0.168, 0.9),
+              ratio: 0.32,
+              value: (1.232, 0.42000002, 0.168, 1.0),
             ),
             (
-              ratio: 0.66,
-              value: (0.46, 0.44, 0.48, 0.82),
+              ratio: 0.56,
+              value: (0.4, 0.38, 0.42, 0.96),
+            ),
+            (
+              ratio: 0.86,
+              value: (0.3, 0.3, 0.34, 0.72),
             ),
             (
               ratio: 1.0,
-              value: (0.22, 0.22, 0.25, 0.0),
+              value: (0.24, 0.24, 0.28, 0.42),
             ),
           ],
         ),
@@ -101,19 +105,23 @@
           keys: [
             (
               ratio: 0.0,
-              value: (2.0, 2.0, 1.0),
+              value: (1.8, 1.8, 1.0),
             ),
             (
-              ratio: 0.12,
-              value: (5.8, 5.8, 1.0),
+              ratio: 0.1,
+              value: (5.2, 5.2, 1.0),
             ),
             (
-              ratio: 0.55,
-              value: (7.4, 7.4, 1.0),
+              ratio: 0.38,
+              value: (6.4, 6.4, 1.0),
+            ),
+            (
+              ratio: 0.76,
+              value: (4.8, 4.8, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (8.2, 8.2, 1.0),
+              value: (0.0, 0.0, 1.0),
             ),
           ],
         ),
@@ -184,8 +192,9 @@
         left: "#20",
         right: "#21",
       ),
-      Literal(Scalar(Float(2.6))),
-      Literal(Vector(Vec3((0.0, 5.5, 0.0)))),
+      Literal(Scalar(Float(3.0))),
+      Literal(Vector(Vec3((0.0, 4.5, 0.0)))),
+      Literal(Scalar(Float(0.5))),
     ],
     properties: [
       (
@@ -206,6 +215,6 @@
       ],
     ),
   ),
-  alpha_mode: Blend,
+  alpha_mode: Mask("#25"),
   mesh: None,
 )

@@ -148,13 +148,6 @@ fn fbm(mut x: f32, mut y: f32, octaves: usize) -> f32
 }
 
 #[inline]
-fn smin(a: f32, b: f32, k: f32) -> f32
-{
-    let h = (k - (a - b).abs()).max(0.0) / k;
-    a.min(b) - h * h * k * 0.25
-}
-
-#[inline]
 fn segment_dist(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32
 {
     let pax = px - ax;
@@ -181,52 +174,32 @@ fn sample_soft_glow(x: f32, y: f32) -> [f32; 4]
     [shade, shade, shade, alpha]
 }
 
-fn smoke_puff_sdf(x: f32, y: f32) -> f32
-{
-    const LOBES: [(f32, f32, f32); 7] = [
-        (0.00, 0.02, 0.44),
-        (-0.08, -0.32, 0.34),
-        (0.28, -0.22, 0.32),
-        (-0.33, -0.10, 0.30),
-        (0.32, 0.18, 0.31),
-        (-0.26, 0.26, 0.30),
-        (0.05, 0.33, 0.29),
-    ];
-
-    let mut d = 10.0_f32;
-    for &(cx, cy, rad) in &LOBES {
-        let ld = (x - cx).hypot(y - cy) - rad;
-        d = smin(d, ld, 0.16);
-    }
-    let detail = fbm(x * 3.1 + 4.2, y * 3.1 - 1.9, 4) - 0.5;
-    d + detail * 0.16
-}
-
-/// Sculpted volumetric multi-lobe cloud puff with 3D directional lighting.
+/// Clean stylized 3D-lit sphere puff with subtle organic contour for Z-buffered smoke masking.
 fn sample_smoke_puff(x: f32, y: f32) -> [f32; 4]
 {
     let r = x.hypot(y);
-    let d = smoke_puff_sdf(x, y);
-    let alpha = smoothstep(0.08, -0.14, d) * smoothstep(0.98, 0.82, r);
+    let theta = y.atan2(x);
+    // Symmetric gentle 5-wave organic cloud contour (stays round, never lopsided).
+    let contour = 0.032 * (theta * 5.0 + 0.6).sin() + 0.018 * (theta * 3.0 - 1.1).cos();
+    let radius = 0.80 + contour;
+    let d = r - radius;
+    let outer = smoothstep(0.98, 0.86, r);
+    // Crosses 0.5 cleanly along the smooth sphere-puff contour and rises monotonically to 1.0.
+    let alpha = smoothstep(0.14, -0.22, d) * outer;
     if alpha <= 0.001 {
         return [0.0, 0.0, 0.0, 0.0];
     }
 
-    let eps = 0.03;
-    let gx = (smoke_puff_sdf(x + eps, y) - smoke_puff_sdf(x - eps, y)) / (2.0 * eps);
-    let gy = (smoke_puff_sdf(x, y + eps) - smoke_puff_sdf(x, y - eps)) / (2.0 * eps);
-    let height = (-d).max(0.0).min(0.65);
-    let nz = (0.35 + height * 1.4).max(0.2);
-    let inv_len = 1.0 / (gx * gx + gy * gy + nz * nz).sqrt();
-    let nx = gx * inv_len;
-    let ny = gy * inv_len;
-    let nz = nz * inv_len;
+    let rn = (r / radius).min(1.0);
+    let nz = (1.0 - rn * rn).max(0.06).sqrt();
+    let nx = x / radius;
+    let ny = y / radius;
 
-    // Key light from upper-left front (-x, -y, +z) for puffy 3D volume.
-    let ndl = (nx * -0.48 + ny * -0.56 + nz * 0.68).max(0.0);
-    let billow = fbm(x * 4.5 + 1.1, y * 4.5 + 6.4, 3);
-    let rim = (1.0 - nz).powf(2.0) * 0.18;
-    let shade = (0.42 + 0.54 * ndl + 0.14 * (billow - 0.5) + rim).clamp(0.32, 1.0);
+    // Smooth wrap-lit 3D hemisphere shading (upper-left key light) + soft bottom bounce.
+    let ndl = nx * -0.46 + ny * -0.56 + nz * 0.69;
+    let wrap = (ndl * 0.5 + 0.5).clamp(0.0, 1.0).powf(1.25);
+    let rim = (1.0 - nz).powf(2.6) * 0.12;
+    let shade = (0.40 + 0.56 * wrap + rim).clamp(0.36, 1.0);
     [shade, shade, shade, alpha]
 }
 

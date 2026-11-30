@@ -2,7 +2,7 @@
   name: "WindySnow3D",
   capacity: 4096,
   spawner: (
-    count: Single(135.0),
+    count: Single(190.0),
     spawn_duration: Single(1.0),
     period: Single(1.0),
     cycle_count: 0,
@@ -55,7 +55,7 @@
   render_modifiers: [
     {
       "bevy_hanabi::modifier::output::OrientModifier": (
-        mode: FaceCameraPosition,
+        mode: AlongVelocity,
         rotation: None,
       ),
     },
@@ -71,19 +71,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (1.17, 1.38, 1.5, 0.0),
+              value: (0.7, 0.85, 1.0, 0.0),
             ),
             (
               ratio: 0.12,
-              value: (1.2709999, 1.4569999, 1.55, 0.96),
+              value: (0.97499996, 1.125, 1.25, 0.78),
             ),
             (
-              ratio: 0.8,
-              value: (0.98600006, 1.276, 1.45, 0.9),
+              ratio: 0.82,
+              value: (0.782, 0.96599996, 1.15, 0.68),
             ),
             (
               ratio: 1.0,
-              value: (0.55, 0.78, 1.0, 0.0),
+              value: (0.5, 0.7, 0.95, 0.0),
             ),
           ],
         ),
@@ -97,19 +97,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (0.45, 0.45, 1.0),
+              value: (2.2, 0.28, 1.0),
             ),
             (
-              ratio: 0.15,
-              value: (2.1, 2.1, 1.0),
+              ratio: 0.45,
+              value: (3.0, 0.34, 1.0),
             ),
             (
-              ratio: 0.82,
-              value: (1.9, 1.9, 1.0),
+              ratio: 0.85,
+              value: (2.4, 0.26, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (0.25, 0.25, 1.0),
+              value: (0.8, 0.1, 1.0),
             ),
           ],
         ),
@@ -223,12 +223,12 @@
     texture_layout: (
       layout: [
         (
-          name: "snowflake",
+          name: "streak",
           dimension: r#2d,
         ),
       ],
     ),
   ),
-  alpha_mode: Blend,
+  alpha_mode: Add,
   mesh: None,
 )

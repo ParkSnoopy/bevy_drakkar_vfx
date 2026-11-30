@@ -1,4 +1,4 @@
-use bevy_hanabi::{SimulationCondition, SimulationSpace};
+use bevy_hanabi::{AlphaMode, SimulationCondition, SimulationSpace};
 use strum::{Display, EnumIter, EnumString};
 
 pub mod attr;
@@ -72,6 +72,34 @@ impl From<XSimulationCondition> for SimulationCondition
         match condition {
             XSimulationCondition::WhenVisible => SimulationCondition::WhenVisible,
             XSimulationCondition::Always => SimulationCondition::Always,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, EnumIter, Display, EnumString, Default)]
+pub enum XAlphaMode
+{
+    #[default]
+    Blend,
+    Premultiply,
+    Add,
+    Multiply,
+    Mask,
+    Opaque,
+}
+
+impl From<&AlphaMode> for XAlphaMode
+{
+    fn from(mode: &AlphaMode) -> Self
+    {
+        match mode {
+            AlphaMode::Blend => Self::Blend,
+            AlphaMode::Premultiply => Self::Premultiply,
+            AlphaMode::Add => Self::Add,
+            AlphaMode::Multiply => Self::Multiply,
+            AlphaMode::Mask(_) => Self::Mask,
+            AlphaMode::Opaque => Self::Opaque,
+            _ => Self::Blend,
         }
     }
 }

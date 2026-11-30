@@ -2,7 +2,7 @@
   name: "LootAura",
   capacity: 128,
   spawner: (
-    count: Single(8.0),
+    count: Single(2.0),
     spawn_duration: Single(1.0),
     period: Single(1.0),
     cycle_count: 0,
@@ -50,9 +50,8 @@
   ],
   render_modifiers: [
     {
-      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-        texture_slot: 0,
-        sample_mapping: Modulate,
+      "bevy_hanabi::modifier::output::RoundModifier": (
+        roundness: "#35",
       ),
     },
     {
@@ -83,19 +82,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (2.0, 2.0, 1.0),
+              value: (0.0, 0.0, 1.0),
             ),
             (
-              ratio: 0.18,
-              value: (11.0, 11.0, 1.0),
+              ratio: 0.099999994,
+              value: (1.0, 1.0, 1.0),
             ),
             (
-              ratio: 0.65,
-              value: (14.0, 14.0, 1.0),
+              ratio: 0.41,
+              value: (1.0, 1.0, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (4.0, 4.0, 1.0),
+              value: (0.0, 0.0, 1.0),
             ),
           ],
         ),
@@ -207,6 +206,7 @@
         right: "#32",
       ),
       Literal(Scalar(Float(0.3))),
+      Literal(Scalar(Float(1.0))),
     ],
     properties: [
       (
@@ -227,12 +227,7 @@
       ),
     ],
     texture_layout: (
-      layout: [
-        (
-          name: "ring_halo",
-          dimension: r#2d,
-        ),
-      ],
+      layout: [],
     ),
   ),
   alpha_mode: Blend,

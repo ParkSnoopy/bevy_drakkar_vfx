@@ -2,7 +2,7 @@
   name: "Fire",
   capacity: 1024,
   spawner: (
-    count: Single(56.0),
+    count: Single(32.0),
     spawn_duration: Single(1.0),
     period: Single(1.0),
     cycle_count: 0,
@@ -176,31 +176,31 @@
           keys: [
             (
               ratio: 0.0,
-              value: (5.9399996, 5.9399996, 1.0),
+              value: (2.7, 2.7, 1.0),
             ),
             (
               ratio: 0.049999997,
-              value: (3.5640001, 3.5640001, 1.0),
+              value: (1.6200001, 1.6200001, 1.0),
             ),
             (
               ratio: 0.15,
-              value: (0.89100003, 0.89100003, 1.0),
+              value: (0.40500003, 0.40500003, 1.0),
             ),
             (
               ratio: 0.17999996,
-              value: (2.376, 2.376, 1.0),
+              value: (1.08, 1.08, 1.0),
             ),
             (
               ratio: 0.22000007,
-              value: (5.9399996, 5.9399996, 1.0),
+              value: (2.7, 2.7, 1.0),
             ),
             (
               ratio: 0.375,
-              value: (10.3949995, 10.3949995, 1.0),
+              value: (4.725, 4.725, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (11.879999, 11.879999, 1.0),
+              value: (5.4, 5.4, 1.0),
             ),
           ],
         ),
@@ -380,7 +380,7 @@
     texture_layout: (
       layout: [
         (
-          name: "flame_wisp",
+          name: "smoke_puff",
           dimension: r#2d,
         ),
       ],

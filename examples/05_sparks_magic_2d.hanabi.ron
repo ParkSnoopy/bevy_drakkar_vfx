@@ -99,9 +99,8 @@
   ],
   render_modifiers: [
     {
-      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-        texture_slot: 0,
-        sample_mapping: Modulate,
+      "bevy_hanabi::modifier::output::RoundModifier": (
+        roundness: "#74",
       ),
     },
     {
@@ -148,27 +147,27 @@
           keys: [
             (
               ratio: 0.0,
-              value: (2.4, 2.4, 1.0),
+              value: (1.0, 1.0, 1.0),
             ),
             (
               ratio: 0.1,
-              value: (1.9200001, 1.9200001, 1.0),
+              value: (0.8, 0.8, 1.0),
             ),
             (
               ratio: 0.15,
-              value: (1.9200001, 1.9200001, 1.0),
+              value: (0.8, 0.8, 1.0),
             ),
             (
               ratio: 0.26,
-              value: (0.24000001, 0.24000001, 1.0),
+              value: (0.1, 0.1, 1.0),
             ),
             (
               ratio: 0.31,
-              value: (2.88, 2.88, 1.0),
+              value: (1.2, 1.2, 1.0),
             ),
             (
               ratio: 0.375,
-              value: (7.2000003, 7.2000003, 1.0),
+              value: (3.0, 3.0, 1.0),
             ),
             (
               ratio: 0.45,
@@ -368,6 +367,7 @@
       Literal(Scalar(Float(3.0))),
       Literal(Scalar(Float(0.1))),
       Literal(Scalar(Float(24.0))),
+      Literal(Scalar(Float(1.0))),
     ],
     properties: [
       (
@@ -388,12 +388,7 @@
       ),
     ],
     texture_layout: (
-      layout: [
-        (
-          name: "star_flare",
-          dimension: r#2d,
-        ),
-      ],
+      layout: [],
     ),
   ),
   alpha_mode: Blend,

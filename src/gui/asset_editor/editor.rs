@@ -46,7 +46,7 @@ use crate::gui::inspectors::{Inspector, InspectorEvent};
 use crate::gui::models::color::HdrColor;
 use crate::gui::models::modifier::{XInitModifier, XRenderModifier, XUpdateModifier};
 use crate::gui::models::state::{AssetState, ToHanabi};
-use crate::gui::models::{XSimulationCondition, XSimulationSpace};
+use crate::gui::models::{XAlphaMode, XSimulationCondition, XSimulationSpace};
 use crate::gui::section::BlockSection;
 use crate::gui::styling::colors::*;
 
@@ -86,6 +86,7 @@ pub struct AssetEditor
     z_layer_2d: Option<Entity<ScalarBlock<FloatInspector>>>,
     sim_space:  Option<Entity<ScalarBlock<EnumInspector<XSimulationSpace>>>>,
     sim_cond:   Option<Entity<ScalarBlock<EnumInspector<XSimulationCondition>>>>,
+    alpha_mode: Option<Entity<ScalarBlock<EnumInspector<XAlphaMode>>>>,
     section_1:  Option<Entity<BlockSection>>,
 
     // Spawner properties.
@@ -139,6 +140,7 @@ impl AssetEditor
             z_layer_2d: None,
             sim_space: None,
             sim_cond: None,
+            alpha_mode: None,
             section_2: None,
             spawner: None,
             size_over_time: None,
@@ -262,6 +264,7 @@ impl AssetEditor
         self.z_layer_2d = None;
         self.sim_space = None;
         self.sim_cond = None;
+        self.alpha_mode = None;
 
         self.section_2 = None;
         self.spawner = None;
@@ -316,6 +319,10 @@ impl AssetEditor
                 cx,
             )
             .with_index(4)
+        }));
+        self.alpha_mode = Some(cx.new(|cx| {
+            ScalarBlock::<EnumInspector<XAlphaMode>>::new("Alpha Mode", state.alpha_mode, cx)
+                .with_index(5)
         }));
 
         // Section 2 – Spawner Properties
@@ -491,6 +498,20 @@ impl AssetEditor
                     debug!("[AssetEditor] Event from 'Sim. Cond': {:?}", v);
                     this.state.update(cx, |state, _cx| {
                         state.simulation_condition = *v;
+                    });
+                    this.emit_asset_change(cx);
+                },
+            );
+            self._subscriptions.push(subscription);
+        }
+        if let Some(ref alpha_mode) = self.alpha_mode {
+            let subscription = cx.subscribe(
+                alpha_mode,
+                |this, _entity, event: &InspectorEvent<XAlphaMode>, cx| {
+                    let InspectorEvent::Updated { v } = event;
+                    debug!("[AssetEditor] Event from 'Alpha Mode': {:?}", v);
+                    this.state.update(cx, |state, _cx| {
+                        state.alpha_mode = *v;
                     });
                     this.emit_asset_change(cx);
                 },
@@ -687,6 +708,7 @@ impl AssetEditor
                             this.try_add_child(&self.z_layer_2d);
                             this.try_add_child(&self.sim_space);
                             this.try_add_child(&self.sim_cond);
+                            this.try_add_child(&self.alpha_mode);
                         });
                     }
 
