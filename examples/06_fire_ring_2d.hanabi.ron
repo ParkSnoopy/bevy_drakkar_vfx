@@ -1,504 +1,517 @@
 (
-    name: "FireRing",
-    capacity: 8192,
-    spawner: (
-        count: Single(512.0),
-        spawn_duration: Single(0.0),
-        period: Single(2.0),
-        cycle_count: 0,
-        starts_active: true,
-        emit_on_start: true,
+  name: "FireRing",
+  capacity: 8192,
+  spawner: (
+    count: Single(512.0),
+    spawn_duration: Single(0.0),
+    period: Single(2.0),
+    cycle_count: 0,
+    starts_active: true,
+    emit_on_start: true,
+  ),
+  z_layer_2d: 1.0,
+  simulation_space: Global,
+  simulation_condition: Always,
+  prng_seed: 0,
+  init_modifiers: [
+    {
+      "bevy_hanabi::modifier::position::SetPositionCircleModifier": (
+        center: "#1",
+        axis: "#2",
+        radius: "#3",
+        dimension: Volume,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
+        center: "#4",
+        speed: "#15",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "age",
+        value: "#20",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "lifetime",
+        value: "#27",
+      ),
+    },
+  ],
+  update_modifiers: [
+    {
+      "bevy_hanabi::modifier::force::LinearDragModifier": (
+        drag: "#28",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::AccelModifier": (
+        accel: "#37",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::RadialAccelModifier": (
+        origin: "#56",
+        accel: "#71",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::TangentAccelModifier": (
+        origin: "#95",
+        axis: "#100",
+        accel: "#103",
+      ),
+    },
+  ],
+  render_modifiers: [
+    {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (10.0, 10.0, 0.0, 1.0),
+            ),
+            (
+              ratio: 0.049999997,
+              value: (10.0, 0.0, 0.0, 1.0),
+            ),
+            (
+              ratio: 0.15,
+              value: (10.0, 0.0, 0.0, 1.0),
+            ),
+            (
+              ratio: 0.2,
+              value: (10.0, 0.0, 0.0, 0.8),
+            ),
+            (
+              ratio: 0.39999998,
+              value: (0.1, 0.1, 0.1, 0.35),
+            ),
+            (
+              ratio: 0.6,
+              value: (0.0, 0.0, 0.0, 0.14999999),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.0, 0.0, 0.0, 0.0),
+            ),
+          ],
+        ),
+        blend: Overwrite,
+        mask: (15),
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (7.83, 7.83, 1.0),
+            ),
+            (
+              ratio: 0.11,
+              value: (2.088, 2.088, 1.0),
+            ),
+            (
+              ratio: 0.15,
+              value: (2.088, 2.088, 1.0),
+            ),
+            (
+              ratio: 0.42999998,
+              value: (0.78300005, 0.78300005, 1.0),
+            ),
+            (
+              ratio: 0.45,
+              value: (3.1320002, 3.1320002, 1.0),
+            ),
+            (
+              ratio: 0.48999998,
+              value: (15.66, 15.66, 1.0),
+            ),
+            (
+              ratio: 1.0,
+              value: (31.32, 31.32, 1.0),
+            ),
+          ],
+        ),
+        screen_space_size: false,
+      ),
+    },
+  ],
+  motion_integration: PostUpdate,
+  module: (
+    expressions: [
+      Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+      Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+      Literal(Scalar(Float(3.5))),
+      Literal(Vector(Vec3((1.0, 1.0, 1.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(2),
+      Binary(
+        op: Mul,
+        left: "#5",
+        right: "#6",
+      ),
+      Literal(Scalar(Float(1.0))),
+      Binary(
+        op: Add,
+        left: "#7",
+        right: "#8",
+      ),
+      Property(2),
+      Binary(
+        op: Sub,
+        left: "#9",
+        right: "#10",
+      ),
+      Property(1),
+      Binary(
+        op: Mul,
+        left: "#11",
+        right: "#12",
+      ),
+      Literal(Vector(Vec3((1.0, 1.0, 0.0)))),
+      Binary(
+        op: Mul,
+        left: "#13",
+        right: "#14",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#16",
+        right: "#17",
+      ),
+      Literal(Scalar(Float(0.3))),
+      Binary(
+        op: Mul,
+        left: "#18",
+        right: "#19",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Mul,
+        left: "#21",
+        right: "#22",
+      ),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Add,
+        left: "#23",
+        right: "#24",
+      ),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#25",
+        right: "#26",
+      ),
+      Literal(Scalar(Float(15.0))),
+      Literal(Vector(Vec3((1.0, 1.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Binary(
+        op: Mul,
+        left: "#29",
+        right: "#30",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#32",
+        right: "#33",
+      ),
+      Binary(
+        op: Mul,
+        left: "#31",
+        right: "#34",
+      ),
+      Literal(Scalar(Float(2.0))),
+      Binary(
+        op: Mul,
+        left: "#35",
+        right: "#36",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#38",
+        right: "#39",
+      ),
+      Literal(Scalar(Float(32.0))),
+      Binary(
+        op: Mul,
+        left: "#40",
+        right: "#41",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(3.14))),
+      Binary(
+        op: Mul,
+        left: "#43",
+        right: "#44",
+      ),
+      Unary(
+        op: Sin,
+        expr: "#45",
+      ),
+      Literal(Vector(Vec3((1.0, 0.0, 1.0)))),
+      Binary(
+        op: Mul,
+        left: "#46",
+        right: "#47",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(3.14))),
+      Binary(
+        op: Mul,
+        left: "#49",
+        right: "#50",
+      ),
+      Unary(
+        op: Cos,
+        expr: "#51",
+      ),
+      Literal(Vector(Vec3((0.0, 1.0, 1.0)))),
+      Binary(
+        op: Mul,
+        left: "#52",
+        right: "#53",
+      ),
+      Binary(
+        op: Add,
+        left: "#48",
+        right: "#54",
+      ),
+      Binary(
+        op: Mul,
+        left: "#42",
+        right: "#55",
+      ),
+      Property(6),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(3.14))),
+      Binary(
+        op: Mul,
+        left: "#58",
+        right: "#59",
+      ),
+      Unary(
+        op: Sin,
+        expr: "#60",
+      ),
+      Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+      Binary(
+        op: Mul,
+        left: "#61",
+        right: "#62",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(3.14))),
+      Binary(
+        op: Mul,
+        left: "#64",
+        right: "#65",
+      ),
+      Unary(
+        op: Cos,
+        expr: "#66",
+      ),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      Binary(
+        op: Mul,
+        left: "#67",
+        right: "#68",
+      ),
+      Binary(
+        op: Add,
+        left: "#63",
+        right: "#69",
+      ),
+      Binary(
+        op: Mul,
+        left: "#57",
+        right: "#70",
+      ),
+      Property(7),
+      BuiltIn((
+        operator: Time,
+      )),
+      Literal(Scalar(Float(2.0))),
+      Binary(
+        op: Mul,
+        left: "#73",
+        right: "#74",
+      ),
+      Unary(
+        op: Sin,
+        expr: "#75",
+      ),
+      Binary(
+        op: Mul,
+        left: "#72",
+        right: "#76",
+      ),
+      Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+      Attribute((
+        attr: "age",
+      )),
+      Literal(Scalar(Float(43.0))),
+      Binary(
+        op: Mul,
+        left: "#79",
+        right: "#80",
+      ),
+      Unary(
+        op: Sin,
+        expr: "#81",
+      ),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Mul,
+        left: "#82",
+        right: "#83",
+      ),
+      Binary(
+        op: Mul,
+        left: "#78",
+        right: "#84",
+      ),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      Attribute((
+        attr: "lifetime",
+      )),
+      Literal(Scalar(Float(59.0))),
+      Binary(
+        op: Mul,
+        left: "#87",
+        right: "#88",
+      ),
+      Unary(
+        op: Cos,
+        expr: "#89",
+      ),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Mul,
+        left: "#90",
+        right: "#91",
+      ),
+      Binary(
+        op: Mul,
+        left: "#86",
+        right: "#92",
+      ),
+      Binary(
+        op: Add,
+        left: "#85",
+        right: "#93",
+      ),
+      Binary(
+        op: Mul,
+        left: "#77",
+        right: "#94",
+      ),
+      Literal(Vector(Vec3((0.0, 0.0, 1.0)))),
+      BuiltIn((
+        operator: Time,
+      )),
+      Unary(
+        op: Sin,
+        expr: "#97",
+      ),
+      Unary(
+        op: Abs,
+        expr: "#98",
+      ),
+      Binary(
+        op: Mul,
+        left: "#96",
+        right: "#99",
+      ),
+      Literal(Scalar(Float(100.0))),
+      Property(8),
+      Binary(
+        op: Mul,
+        left: "#101",
+        right: "#102",
+      ),
+    ],
+    properties: [
+      (
+        name: "initial_vel",
+        default_value: Scalar(Float(150.0)),
+      ),
+      (
+        name: "spread",
+        default_value: Scalar(Float(1.5)),
+      ),
+      (
+        name: "lt",
+        default_value: Scalar(Float(1.5)),
+      ),
+      (
+        name: "rad_x",
+        default_value: Scalar(Float(100.0)),
+      ),
+      (
+        name: "rad_y",
+        default_value: Scalar(Float(32.0)),
+      ),
+      (
+        name: "rad_accel",
+        default_value: Scalar(Float(500.0)),
+      ),
+      (
+        name: "tan_r",
+        default_value: Scalar(Float(7.0)),
+      ),
+      (
+        name: "tan_accel",
+        default_value: Scalar(Float(16.0)),
+      ),
+    ],
+    texture_layout: (
+      layout: [
+        (
+          name: "flame_wisp",
+          dimension: r#2d,
+        ),
+      ],
     ),
-    z_layer_2d: 1.0,
-    simulation_space: Global,
-    simulation_condition: Always,
-    prng_seed: 0,
-    init_modifiers: [
-        {
-            "bevy_hanabi::modifier::position::SetPositionCircleModifier": (
-                center: "#1",
-                axis: "#2",
-                radius: "#3",
-                dimension: Volume,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
-                center: "#4",
-                speed: "#15",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
-                attribute: "age",
-                value: "#20",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
-                attribute: "lifetime",
-                value: "#27",
-            ),
-        },
-    ],
-    update_modifiers: [
-        {
-            "bevy_hanabi::modifier::force::LinearDragModifier": (
-                drag: "#28",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::accel::AccelModifier": (
-                accel: "#37",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::accel::RadialAccelModifier": (
-                origin: "#56",
-                accel: "#71",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::accel::TangentAccelModifier": (
-                origin: "#89",
-                axis: "#94",
-                accel: "#97",
-            ),
-        },
-    ],
-    render_modifiers: [
-        {
-            "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
-                gradient: (
-                    keys: [
-                        (
-                            ratio: 0.0,
-                            value: (10.0, 10.0, 0.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.049999997,
-                            value: (10.0, 0.0, 0.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.15,
-                            value: (10.0, 0.0, 0.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.2,
-                            value: (10.0, 0.0, 0.0, 0.8),
-                        ),
-                        (
-                            ratio: 0.39999998,
-                            value: (0.1, 0.1, 0.1, 0.35),
-                        ),
-                        (
-                            ratio: 0.6,
-                            value: (0.0, 0.0, 0.0, 0.14999999),
-                        ),
-                        (
-                            ratio: 1.0,
-                            value: (0.0, 0.0, 0.0, 0.0),
-                        ),
-                    ],
-                ),
-                blend: Overwrite,
-                mask: (15),
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
-                gradient: (
-                    keys: [
-                        (
-                            ratio: 0.0,
-                            value: (3.0, 3.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.11,
-                            value: (0.8, 0.8, 1.0),
-                        ),
-                        (
-                            ratio: 0.15,
-                            value: (0.8, 0.8, 1.0),
-                        ),
-                        (
-                            ratio: 0.42999998,
-                            value: (0.3, 0.3, 1.0),
-                        ),
-                        (
-                            ratio: 0.45,
-                            value: (1.2, 1.2, 1.0),
-                        ),
-                        (
-                            ratio: 0.48999998,
-                            value: (6.0, 6.0, 1.0),
-                        ),
-                        (
-                            ratio: 1.0,
-                            value: (12.0, 12.0, 1.0),
-                        ),
-                    ],
-                ),
-                screen_space_size: false,
-            ),
-        },
-    ],
-    motion_integration: PostUpdate,
-    module: (
-        expressions: [
-            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
-            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
-            Literal(Scalar(Float(3.5))),
-            Literal(Vector(Vec3((1.0, 1.0, 1.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property(2),
-            Binary(
-                op: Mul,
-                left: "#5",
-                right: "#6",
-            ),
-            Literal(Scalar(Float(1.0))),
-            Binary(
-                op: Add,
-                left: "#7",
-                right: "#8",
-            ),
-            Property(2),
-            Binary(
-                op: Sub,
-                left: "#9",
-                right: "#10",
-            ),
-            Property(1),
-            Binary(
-                op: Mul,
-                left: "#11",
-                right: "#12",
-            ),
-            Literal(Vector(Vec3((1.0, 1.0, 0.0)))),
-            Binary(
-                op: Mul,
-                left: "#13",
-                right: "#14",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property(3),
-            Binary(
-                op: Mul,
-                left: "#16",
-                right: "#17",
-            ),
-            Literal(Scalar(Float(0.3))),
-            Binary(
-                op: Mul,
-                left: "#18",
-                right: "#19",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Mul,
-                left: "#21",
-                right: "#22",
-            ),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Add,
-                left: "#23",
-                right: "#24",
-            ),
-            Property(3),
-            Binary(
-                op: Mul,
-                left: "#25",
-                right: "#26",
-            ),
-            Literal(Scalar(Float(15.0))),
-            Literal(Vector(Vec3((1.0, 1.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Binary(
-                op: Mul,
-                left: "#29",
-                right: "#30",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#32",
-                right: "#33",
-            ),
-            Binary(
-                op: Mul,
-                left: "#31",
-                right: "#34",
-            ),
-            Literal(Scalar(Float(2.0))),
-            Binary(
-                op: Mul,
-                left: "#35",
-                right: "#36",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#38",
-                right: "#39",
-            ),
-            Literal(Scalar(Float(32.0))),
-            Binary(
-                op: Mul,
-                left: "#40",
-                right: "#41",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(3.14))),
-            Binary(
-                op: Mul,
-                left: "#43",
-                right: "#44",
-            ),
-            Unary(
-                op: Sin,
-                expr: "#45",
-            ),
-            Literal(Vector(Vec3((1.0, 0.0, 1.0)))),
-            Binary(
-                op: Mul,
-                left: "#46",
-                right: "#47",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(3.14))),
-            Binary(
-                op: Mul,
-                left: "#49",
-                right: "#50",
-            ),
-            Unary(
-                op: Cos,
-                expr: "#51",
-            ),
-            Literal(Vector(Vec3((0.0, 1.0, 1.0)))),
-            Binary(
-                op: Mul,
-                left: "#52",
-                right: "#53",
-            ),
-            Binary(
-                op: Add,
-                left: "#48",
-                right: "#54",
-            ),
-            Binary(
-                op: Mul,
-                left: "#42",
-                right: "#55",
-            ),
-            Property(6),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(3.14))),
-            Binary(
-                op: Mul,
-                left: "#58",
-                right: "#59",
-            ),
-            Unary(
-                op: Sin,
-                expr: "#60",
-            ),
-            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
-            Binary(
-                op: Mul,
-                left: "#61",
-                right: "#62",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(3.14))),
-            Binary(
-                op: Mul,
-                left: "#64",
-                right: "#65",
-            ),
-            Unary(
-                op: Cos,
-                expr: "#66",
-            ),
-            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
-            Binary(
-                op: Mul,
-                left: "#67",
-                right: "#68",
-            ),
-            Binary(
-                op: Add,
-                left: "#63",
-                right: "#69",
-            ),
-            Binary(
-                op: Mul,
-                left: "#57",
-                right: "#70",
-            ),
-            Property(7),
-            BuiltIn((
-                operator: Time,
-            )),
-            Literal(Scalar(Float(2.0))),
-            Binary(
-                op: Mul,
-                left: "#73",
-                right: "#74",
-            ),
-            Unary(
-                op: Sin,
-                expr: "#75",
-            ),
-            Binary(
-                op: Mul,
-                left: "#72",
-                right: "#76",
-            ),
-            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
-            Unary(
-                op: Sin,
-                expr: "#100",
-            ),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Mul,
-                left: "#79",
-                right: "#80",
-            ),
-            Binary(
-                op: Mul,
-                left: "#78",
-                right: "#81",
-            ),
-            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
-            Unary(
-                op: Cos,
-                expr: "#103",
-            ),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Mul,
-                left: "#84",
-                right: "#85",
-            ),
-            Binary(
-                op: Mul,
-                left: "#83",
-                right: "#86",
-            ),
-            Binary(
-                op: Add,
-                left: "#82",
-                right: "#87",
-            ),
-            Binary(
-                op: Mul,
-                left: "#77",
-                right: "#88",
-            ),
-            Literal(Vector(Vec3((0.0, 0.0, 1.0)))),
-            BuiltIn((
-                operator: Time,
-            )),
-            Unary(
-                op: Sin,
-                expr: "#91",
-            ),
-            Unary(
-                op: Abs,
-                expr: "#92",
-            ),
-            Binary(
-                op: Mul,
-                left: "#90",
-                right: "#93",
-            ),
-            Literal(Scalar(Float(100.0))),
-            Property(8),
-            Binary(
-                op: Mul,
-                left: "#95",
-                right: "#96",
-            ),
-            Attribute((
-                attr: "age",
-            )),
-            Literal(Scalar(Float(43.0))),
-            Binary(
-                op: Mul,
-                left: "#98",
-                right: "#99",
-            ),
-            Attribute((
-                attr: "lifetime",
-            )),
-            Literal(Scalar(Float(59.0))),
-            Binary(
-                op: Mul,
-                left: "#101",
-                right: "#102",
-            ),
-        ],
-        properties: [
-        (
-            name: "initial_vel",
-            default_value: Scalar(Float(150.0)),
-        ),
-        (
-            name: "spread",
-            default_value: Scalar(Float(1.5)),
-        ),
-        (
-            name: "lt",
-            default_value: Scalar(Float(1.5)),
-        ),
-        (
-            name: "rad_x",
-            default_value: Scalar(Float(100.0)),
-        ),
-        (
-            name: "rad_y",
-            default_value: Scalar(Float(32.0)),
-        ),
-        (
-            name: "rad_accel",
-            default_value: Scalar(Float(500.0)),
-        ),
-        (
-            name: "tan_r",
-            default_value: Scalar(Float(7.0)),
-        ),
-        (
-            name: "tan_accel",
-            default_value: Scalar(Float(16.0)),
-        ),
-        ],
-        texture_layout: (layout: []),
-    ),
-    alpha_mode: Blend,
-    mesh: None,
+  ),
+  alpha_mode: Blend,
+  mesh: None,
 )

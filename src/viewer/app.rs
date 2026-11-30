@@ -26,6 +26,7 @@ use bevy_hanabi::graph::{Expr, ScalarValue, Value};
 use bevy_hanabi::{
     ConformToSphereModifier,
     EffectAsset,
+    EffectMaterial,
     EffectProperties,
     EffectSpawner,
     HanabiMainCamera,
@@ -41,6 +42,7 @@ use bevy_hanabi::{
 // Editor.
 // ====================
 use crate::shared::proto::deserialize_effect_asset;
+use crate::viewer::particles::ParticleTextures;
 use crate::viewer::server::{ServerPlugin, ViewerCommandEvent};
 
 const DEFAULT_FONT: &str = crate::common::VIEWER_FONT;
@@ -557,6 +559,8 @@ fn sys_handle_server_commands(
     mut effects: ResMut<Assets<EffectAsset>>,
     mut viewer_state: ResMut<ViewerState>,
     mut viewer_settings: ResMut<ViewerSettings>,
+    particle_textures: Option<Res<ParticleTextures>>,
+    asset_server: Res<AssetServer>,
     query_effects: Query<Entity, With<ParticleEffectEntity>>,
     query_force_fields: Query<Entity, With<ForceFieldSource>>,
 )
@@ -579,6 +583,8 @@ fn sys_handle_server_commands(
                     &mut cmds,
                     &mut effects,
                     &asset,
+                    particle_textures.as_deref(),
+                    &asset_server,
                     &query_effects,
                     &query_force_fields,
                 );
@@ -605,6 +611,8 @@ fn sys_handle_server_commands(
                                 &mut cmds,
                                 &mut effects,
                                 &effect,
+                                particle_textures.as_deref(),
+                                &asset_server,
                                 &query_effects,
                                 &query_force_fields,
                             );
@@ -658,6 +666,8 @@ fn spawn_effect(
     cmds: &mut Commands,
     effects: &mut Assets<EffectAsset>,
     asset: &EffectAsset,
+    particle_textures: Option<&ParticleTextures>,
+    asset_server: &AssetServer,
     query_effects: &Query<Entity, With<ParticleEffectEntity>>,
     query_force_fields: &Query<Entity, With<ForceFieldSource>>,
 )
@@ -669,13 +679,25 @@ fn spawn_effect(
         cmds.entity(entity).despawn();
     }
     let handle = effects.add(asset.clone());
-    cmds.spawn((
+    let mut entity_cmds = cmds.spawn((
         ParticleEffect::new(handle),
         EffectProperties::default(),
         Transform::from_xyz(0.0, 0.0, 0.0),
         Visibility::Visible,
         ParticleEffectEntity,
     ));
+
+    let texture_layout = asset.module().texture_layout();
+    if !texture_layout.layout.is_empty()
+        && let Some(textures) = particle_textures
+    {
+        let images = texture_layout
+            .layout
+            .iter()
+            .map(|slot| textures.resolve(&slot.name, asset_server))
+            .collect();
+        entity_cmds.insert(EffectMaterial { images });
+    }
 
     let module = asset.module();
     for modifier in asset.update_modifiers() {
@@ -703,10 +725,12 @@ fn sys_setup(
     mut cmds: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
+    mut images: ResMut<Assets<Image>>,
     asset_server: Res<AssetServer>,
     camera_controller: Res<CameraController>,
 )
 {
+    cmds.insert_resource(ParticleTextures::build(&mut images));
     let clear_color = ClearColorConfig::Custom(Color::srgb_u8(4, 4, 10));
 
     let projection = OrthographicProjection {

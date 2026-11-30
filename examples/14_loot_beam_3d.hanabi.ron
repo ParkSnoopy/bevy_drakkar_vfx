@@ -2,7 +2,7 @@
   name: "LootBeam3D",
   capacity: 2048,
   spawner: (
-    count: Single(260.0),
+    count: Single(220.0),
     spawn_duration: Single(1.0),
     period: Single(1.0),
     cycle_count: 0,
@@ -69,24 +69,30 @@
       ),
     },
     {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
+      ),
+    },
+    {
       "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
         gradient: (
           keys: [
             (
               ratio: 0.0,
-              value: (12.0, 10.5, 3.5, 0.0),
+              value: (3.8, 3.6479998, 2.4699998, 1.0),
             ),
             (
-              ratio: 0.12,
-              value: (12.0, 9.0, 2.2, 1.0),
+              ratio: 0.3,
+              value: (3.2, 2.496, 0.768, 0.96),
             ),
             (
-              ratio: 0.55,
-              value: (9.5, 5.8, 0.59999996, 0.85),
+              ratio: 0.75,
+              value: (2.2, 1.232, 0.308, 0.78),
             ),
             (
               ratio: 1.0,
-              value: (4.0, 2.0, 0.1, 0.0),
+              value: (1.0, 0.42, 0.08, 0.0),
             ),
           ],
         ),
@@ -100,19 +106,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (2.4, 0.28, 1.0),
+              value: (4.2, 1.0, 1.0),
             ),
             (
               ratio: 0.25,
-              value: (3.8, 0.38, 1.0),
+              value: (6.8, 1.45, 1.0),
             ),
             (
               ratio: 0.75,
-              value: (2.6, 0.24, 1.0),
+              value: (5.4, 1.0, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (0.7, 0.0, 1.0),
+              value: (1.8, 0.25, 1.0),
             ),
           ],
         ),
@@ -211,7 +217,12 @@
       ),
     ],
     texture_layout: (
-      layout: [],
+      layout: [
+        (
+          name: "streak",
+          dimension: r#2d,
+        ),
+      ],
     ),
   ),
   alpha_mode: Blend,

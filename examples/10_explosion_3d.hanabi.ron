@@ -2,7 +2,7 @@
   name: "Explosion3D",
   capacity: 2048,
   spawner: (
-    count: Single(320.0),
+    count: Single(190.0),
     spawn_duration: Single(0.0),
     period: Single(1.6),
     cycle_count: 0,
@@ -60,28 +60,34 @@
       ),
     },
     {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
+      ),
+    },
+    {
       "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
         gradient: (
           keys: [
             (
               ratio: 0.0,
-              value: (12.0, 10.0, 4.5, 1.0),
+              value: (4.2, 3.57, 1.4699999, 1.0),
             ),
             (
-              ratio: 0.14,
-              value: (10.0, 4.5, 0.39999998, 1.0),
+              ratio: 0.16,
+              value: (3.4, 1.428, 0.272, 0.96),
             ),
             (
-              ratio: 0.36,
-              value: (5.5, 0.9, 0.049999997, 0.95),
+              ratio: 0.38,
+              value: (1.19, 0.392, 0.168, 0.9),
             ),
             (
-              ratio: 0.6,
-              value: (0.22, 0.2, 0.2, 0.55),
+              ratio: 0.66,
+              value: (0.46, 0.44, 0.48, 0.82),
             ),
             (
               ratio: 1.0,
-              value: (0.04, 0.04, 0.04, 0.0),
+              value: (0.22, 0.22, 0.25, 0.0),
             ),
           ],
         ),
@@ -95,19 +101,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (0.9, 0.9, 1.0),
+              value: (2.0, 2.0, 1.0),
             ),
             (
               ratio: 0.12,
-              value: (2.8, 2.8, 1.0),
+              value: (5.8, 5.8, 1.0),
             ),
             (
-              ratio: 0.45,
-              value: (3.6, 3.6, 1.0),
+              ratio: 0.55,
+              value: (7.4, 7.4, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (0.5, 0.5, 1.0),
+              value: (8.2, 8.2, 1.0),
             ),
           ],
         ),
@@ -192,7 +198,12 @@
       ),
     ],
     texture_layout: (
-      layout: [],
+      layout: [
+        (
+          name: "smoke_puff",
+          dimension: r#2d,
+        ),
+      ],
     ),
   ),
   alpha_mode: Blend,

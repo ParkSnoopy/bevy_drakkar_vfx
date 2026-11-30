@@ -2,7 +2,7 @@
   name: "WindySnow3D",
   capacity: 4096,
   spawner: (
-    count: Single(260.0),
+    count: Single(135.0),
     spawn_duration: Single(1.0),
     period: Single(1.0),
     cycle_count: 0,
@@ -55,8 +55,14 @@
   render_modifiers: [
     {
       "bevy_hanabi::modifier::output::OrientModifier": (
-        mode: AlongVelocity,
+        mode: FaceCameraPosition,
         rotation: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
       ),
     },
     {
@@ -65,19 +71,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (1.5, 2.2, 3.2, 0.0),
+              value: (1.17, 1.38, 1.5, 0.0),
             ),
             (
-              ratio: 0.15,
-              value: (2.2, 3.0, 4.2, 0.9),
+              ratio: 0.12,
+              value: (1.2709999, 1.4569999, 1.55, 0.96),
             ),
             (
               ratio: 0.8,
-              value: (1.6, 2.2, 3.2, 0.65),
+              value: (0.98600006, 1.276, 1.45, 0.9),
             ),
             (
               ratio: 1.0,
-              value: (0.8, 1.2, 1.8, 0.0),
+              value: (0.55, 0.78, 1.0, 0.0),
             ),
           ],
         ),
@@ -91,15 +97,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (2.6, 0.2, 1.0),
+              value: (0.45, 0.45, 1.0),
             ),
             (
-              ratio: 0.5,
-              value: (3.4, 0.2, 1.0),
+              ratio: 0.15,
+              value: (2.1, 2.1, 1.0),
+            ),
+            (
+              ratio: 0.82,
+              value: (1.9, 1.9, 1.0),
             ),
             (
               ratio: 1.0,
-              value: (1.6, 0.1, 1.0),
+              value: (0.25, 0.25, 1.0),
             ),
           ],
         ),
@@ -211,7 +221,12 @@
       ),
     ],
     texture_layout: (
-      layout: [],
+      layout: [
+        (
+          name: "snowflake",
+          dimension: r#2d,
+        ),
+      ],
     ),
   ),
   alpha_mode: Blend,

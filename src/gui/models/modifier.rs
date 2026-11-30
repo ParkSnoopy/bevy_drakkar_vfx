@@ -345,11 +345,92 @@ impl Default for XOrientModifier
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, EnumIter, Display, EnumString)]
+pub enum XParticleTexture
+{
+    #[default]
+    #[strum(serialize = "Soft Glow")]
+    SoftGlow,
+    #[strum(serialize = "Smoke Puff")]
+    SmokePuff,
+    #[strum(serialize = "Magic Wisp")]
+    MagicWisp,
+    #[strum(serialize = "Bubble")]
+    Bubble,
+    #[strum(serialize = "Streak")]
+    Streak,
+    #[strum(serialize = "Star Flare")]
+    StarFlare,
+    #[strum(serialize = "Flame Wisp")]
+    FlameWisp,
+    #[strum(serialize = "Snowflake")]
+    Snowflake,
+    #[strum(serialize = "Ring Halo")]
+    RingHalo,
+}
+
+impl XParticleTexture
+{
+    pub fn slot_name(self) -> &'static str
+    {
+        match self {
+            Self::SoftGlow => "soft_glow",
+            Self::SmokePuff => "smoke_puff",
+            Self::MagicWisp => "magic_wisp",
+            Self::Bubble => "bubble",
+            Self::Streak => "streak",
+            Self::StarFlare => "star_flare",
+            Self::FlameWisp => "flame_wisp",
+            Self::Snowflake => "snowflake",
+            Self::RingHalo => "ring_halo",
+        }
+    }
+
+    pub fn from_slot_name(name: &str) -> Self
+    {
+        match name {
+            "smoke_puff" => Self::SmokePuff,
+            "magic_wisp" => Self::MagicWisp,
+            "bubble" => Self::Bubble,
+            "streak" => Self::Streak,
+            "star_flare" => Self::StarFlare,
+            "flame_wisp" => Self::FlameWisp,
+            "snowflake" => Self::Snowflake,
+            "ring_halo" => Self::RingHalo,
+            _ => Self::SoftGlow,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct XParticleTextureModifier
+{
+    pub texture: XParticleTexture,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct XRoundModifier
+{
+    pub roundness: f32,
+}
+
+impl Default for XRoundModifier
+{
+    fn default() -> Self
+    {
+        Self { roundness: 1.0 }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, EnumIter, Display, EnumString)]
 pub enum XRenderModifier
 {
     #[strum(serialize = "Orient")]
     XOrient(XOrientModifier),
+    #[strum(serialize = "Particle Texture")]
+    XParticleTexture(XParticleTextureModifier),
+    #[strum(serialize = "Round")]
+    XRound(XRoundModifier),
 }
 
 impl Default for XRenderModifier

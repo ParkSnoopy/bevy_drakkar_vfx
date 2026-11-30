@@ -1,552 +1,525 @@
 (
-    name: "Bolt2",
-    capacity: 128,
-    spawner: (
-        count: Single(128.0),
-        spawn_duration: Single(0.0),
-        period: Single(1.0),
-        cycle_count: 0,
-        starts_active: true,
-        emit_on_start: true,
+  name: "Bolt2",
+  capacity: 128,
+  spawner: (
+    count: Single(128.0),
+    spawn_duration: Single(0.0),
+    period: Single(1.0),
+    cycle_count: 0,
+    starts_active: true,
+    emit_on_start: true,
+  ),
+  z_layer_2d: 1.0,
+  simulation_space: Global,
+  simulation_condition: WhenVisible,
+  prng_seed: 0,
+  init_modifiers: [
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "position",
+        value: "#21",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
+        center: "#22",
+        speed: "#27",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "age",
+        value: "#32",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "lifetime",
+        value: "#37",
+      ),
+    },
+  ],
+  update_modifiers: [
+    {
+      "bevy_hanabi::modifier::force::LinearDragModifier": (
+        drag: "#44",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::AccelModifier": (
+        accel: "#65",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#66",
+        radius: "#67",
+        influence_dist: "#68",
+        attraction_accel: "#69",
+        max_attraction_speed: "#70",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#71",
+        radius: "#72",
+        influence_dist: "#73",
+        attraction_accel: "#74",
+        max_attraction_speed: "#75",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#76",
+        radius: "#77",
+        influence_dist: "#78",
+        attraction_accel: "#79",
+        max_attraction_speed: "#80",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#81",
+        radius: "#82",
+        influence_dist: "#83",
+        attraction_accel: "#84",
+        max_attraction_speed: "#85",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#86",
+        radius: "#87",
+        influence_dist: "#88",
+        attraction_accel: "#89",
+        max_attraction_speed: "#90",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#91",
+        radius: "#92",
+        influence_dist: "#93",
+        attraction_accel: "#94",
+        max_attraction_speed: "#95",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#96",
+        radius: "#97",
+        influence_dist: "#98",
+        attraction_accel: "#99",
+        max_attraction_speed: "#100",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#101",
+        radius: "#102",
+        influence_dist: "#103",
+        attraction_accel: "#104",
+        max_attraction_speed: "#105",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+  ],
+  render_modifiers: [
+    {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (10.0, 3.019608, 10.0, 1.0),
+            ),
+            (
+              ratio: 0.1,
+              value: (6.0, 0.0, 6.0, 1.0),
+            ),
+            (
+              ratio: 0.15,
+              value: (4.0, 0.0, 4.0, 1.0),
+            ),
+            (
+              ratio: 0.2,
+              value: (10.0, 2.1794872, 6.794872, 1.0),
+            ),
+            (
+              ratio: 0.29999998,
+              value: (1.0, 0.5019608, 1.0, 1.0),
+            ),
+            (
+              ratio: 0.34,
+              value: (0.0, 0.0, 0.0, 0.29999998),
+            ),
+            (
+              ratio: 0.57,
+              value: (0.0, 0.0, 0.0, 0.099999994),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.0, 0.0, 0.0, 0.0),
+            ),
+          ],
+        ),
+        blend: Overwrite,
+        mask: (15),
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (10.075, 10.075, 1.0),
+            ),
+            (
+              ratio: 0.1,
+              value: (3.2239997, 3.2239997, 1.0),
+            ),
+            (
+              ratio: 0.15,
+              value: (3.2239997, 3.2239997, 1.0),
+            ),
+            (
+              ratio: 0.26,
+              value: (0.40299997, 0.40299997, 1.0),
+            ),
+            (
+              ratio: 0.31,
+              value: (4.836, 4.836, 1.0),
+            ),
+            (
+              ratio: 0.375,
+              value: (4.0299997, 4.0299997, 1.0),
+            ),
+            (
+              ratio: 0.45,
+              value: (0.40299997, 0.40299997, 1.0),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.0, 0.0, 1.0),
+            ),
+          ],
+        ),
+        screen_space_size: false,
+      ),
+    },
+  ],
+  motion_integration: PostUpdate,
+  module: (
+    expressions: [
+      Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#2",
+        right: "#3",
+      ),
+      Binary(
+        op: Mul,
+        left: "#1",
+        right: "#4",
+      ),
+      Property(5),
+      Binary(
+        op: Mul,
+        left: "#5",
+        right: "#6",
+      ),
+      Property(7),
+      Unary(
+        op: Cos,
+        expr: "#8",
+      ),
+      Binary(
+        op: Mul,
+        left: "#7",
+        right: "#9",
+      ),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#12",
+        right: "#13",
+      ),
+      Binary(
+        op: Mul,
+        left: "#11",
+        right: "#14",
+      ),
+      Property(5),
+      Binary(
+        op: Mul,
+        left: "#15",
+        right: "#16",
+      ),
+      Property(7),
+      Unary(
+        op: Sin,
+        expr: "#18",
+      ),
+      Binary(
+        op: Mul,
+        left: "#17",
+        right: "#19",
+      ),
+      Binary(
+        op: Add,
+        left: "#10",
+        right: "#20",
+      ),
+      Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#23",
+        right: "#24",
+      ),
+      Property(2),
+      Binary(
+        op: Mul,
+        left: "#25",
+        right: "#26",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(4),
+      Binary(
+        op: Mul,
+        left: "#28",
+        right: "#29",
+      ),
+      Literal(Scalar(Float(2.0))),
+      Binary(
+        op: Div,
+        left: "#30",
+        right: "#31",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(4),
+      Binary(
+        op: Mul,
+        left: "#33",
+        right: "#34",
+      ),
+      Property(4),
+      Binary(
+        op: Add,
+        left: "#35",
+        right: "#36",
+      ),
+      Property(6),
+      Attribute((
+        attr: "age",
+      )),
+      Binary(
+        op: Mul,
+        left: "#38",
+        right: "#39",
+      ),
+      Property(6),
+      Attribute((
+        attr: "age",
+      )),
+      Binary(
+        op: Mul,
+        left: "#41",
+        right: "#42",
+      ),
+      Binary(
+        op: Mul,
+        left: "#40",
+        right: "#43",
+      ),
+      Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#46",
+        right: "#47",
+      ),
+      Binary(
+        op: Mul,
+        left: "#45",
+        right: "#48",
+      ),
+      Property(1),
+      Binary(
+        op: Mul,
+        left: "#49",
+        right: "#50",
+      ),
+      Attribute((
+        attr: "age",
+      )),
+      Unary(
+        op: Sin,
+        expr: "#52",
+      ),
+      Binary(
+        op: Mul,
+        left: "#51",
+        right: "#53",
+      ),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.5))),
+      Binary(
+        op: Sub,
+        left: "#56",
+        right: "#57",
+      ),
+      Binary(
+        op: Mul,
+        left: "#55",
+        right: "#58",
+      ),
+      Property(1),
+      Binary(
+        op: Mul,
+        left: "#59",
+        right: "#60",
+      ),
+      Attribute((
+        attr: "age",
+      )),
+      Unary(
+        op: Sin,
+        expr: "#62",
+      ),
+      Binary(
+        op: Mul,
+        left: "#61",
+        right: "#63",
+      ),
+      Binary(
+        op: Add,
+        left: "#54",
+        right: "#64",
+      ),
+      Literal(Vector(Vec3((10.0, 0.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((-10.0, 10.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((-10.0, -10.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((-10.0, -20.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((10.0, -20.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((10.0, 20.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(10000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((0.0, 30.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(5000.0))),
+      Literal(Scalar(Float(32.0))),
+      Literal(Vector(Vec3((0.0, -30.0, 0.0)))),
+      Literal(Scalar(Float(10.0))),
+      Literal(Scalar(Float(6.0))),
+      Literal(Scalar(Float(10000.0))),
+      Literal(Scalar(Float(32.0))),
+    ],
+    properties: [
+      (
+        name: "lin_accel",
+        default_value: Scalar(Float(0.0)),
+      ),
+      (
+        name: "init_vel",
+        default_value: Scalar(Float(32.0)),
+      ),
+      (
+        name: "p",
+        default_value: Scalar(Float(12.0)),
+      ),
+      (
+        name: "lt",
+        default_value: Scalar(Float(0.8)),
+      ),
+      (
+        name: "h",
+        default_value: Scalar(Float(48.0)),
+      ),
+      (
+        name: "drag",
+        default_value: Scalar(Float(16.0)),
+      ),
+      (
+        name: "rot",
+        default_value: Scalar(Float(1.66)),
+      ),
+    ],
+    texture_layout: (
+      layout: [
+        (
+          name: "star_flare",
+          dimension: r#2d,
+        ),
+      ],
     ),
-    z_layer_2d: 1.0,
-    simulation_space: Global,
-    simulation_condition: WhenVisible,
-    prng_seed: 0,
-    init_modifiers: [
-        {
-            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
-                attribute: "position",
-                value: "#21",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
-                center: "#22",
-                speed: "#27",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
-                attribute: "age",
-                value: "#32",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::attr::SetAttributeModifier": (
-                attribute: "lifetime",
-                value: "#37",
-            ),
-        },
-    ],
-    update_modifiers: [
-        {
-            "bevy_hanabi::modifier::force::LinearDragModifier": (
-                drag: "#44",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::accel::AccelModifier": (
-                accel: "#65",
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#106",
-                radius: "#107",
-                influence_dist: "#108",
-                attraction_accel: "#109",
-                max_attraction_speed: "#110",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#111",
-                radius: "#112",
-                influence_dist: "#113",
-                attraction_accel: "#114",
-                max_attraction_speed: "#115",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#116",
-                radius: "#117",
-                influence_dist: "#118",
-                attraction_accel: "#119",
-                max_attraction_speed: "#120",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#121",
-                radius: "#122",
-                influence_dist: "#123",
-                attraction_accel: "#124",
-                max_attraction_speed: "#125",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#126",
-                radius: "#127",
-                influence_dist: "#128",
-                attraction_accel: "#129",
-                max_attraction_speed: "#130",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#131",
-                radius: "#132",
-                influence_dist: "#133",
-                attraction_accel: "#134",
-                max_attraction_speed: "#135",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#136",
-                radius: "#137",
-                influence_dist: "#138",
-                attraction_accel: "#139",
-                max_attraction_speed: "#140",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::force::ConformToSphereModifier": (
-                origin: "#141",
-                radius: "#142",
-                influence_dist: "#143",
-                attraction_accel: "#144",
-                max_attraction_speed: "#145",
-                shell_half_thickness: None,
-                sticky_factor: None,
-            ),
-        },
-    ],
-    render_modifiers: [
-        {
-            "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
-                gradient: (
-                    keys: [
-                        (
-                            ratio: 0.0,
-                            value: (10.0, 3.019608, 10.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.1,
-                            value: (6.0, 0.0, 6.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.15,
-                            value: (4.0, 0.0, 4.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.2,
-                            value: (10.0, 2.1794872, 6.794872, 1.0),
-                        ),
-                        (
-                            ratio: 0.29999998,
-                            value: (1.0, 0.5019608, 1.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.34,
-                            value: (0.0, 0.0, 0.0, 0.29999998),
-                        ),
-                        (
-                            ratio: 0.57,
-                            value: (0.0, 0.0, 0.0, 0.099999994),
-                        ),
-                        (
-                            ratio: 1.0,
-                            value: (0.0, 0.0, 0.0, 0.0),
-                        ),
-                    ],
-                ),
-                blend: Overwrite,
-                mask: (15),
-            ),
-        },
-        {
-            "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
-                gradient: (
-                    keys: [
-                        (
-                            ratio: 0.0,
-                            value: (2.5, 2.5, 1.0),
-                        ),
-                        (
-                            ratio: 0.1,
-                            value: (0.8, 0.8, 1.0),
-                        ),
-                        (
-                            ratio: 0.15,
-                            value: (0.8, 0.8, 1.0),
-                        ),
-                        (
-                            ratio: 0.26,
-                            value: (0.1, 0.1, 1.0),
-                        ),
-                        (
-                            ratio: 0.31,
-                            value: (1.2, 1.2, 1.0),
-                        ),
-                        (
-                            ratio: 0.375,
-                            value: (1.0, 1.0, 1.0),
-                        ),
-                        (
-                            ratio: 0.45,
-                            value: (0.1, 0.1, 1.0),
-                        ),
-                        (
-                            ratio: 1.0,
-                            value: (0.0, 0.0, 1.0),
-                        ),
-                    ],
-                ),
-                screen_space_size: false,
-            ),
-        },
-    ],
-    motion_integration: PostUpdate,
-    module: (
-        expressions: [
-            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#2",
-                right: "#3",
-            ),
-            Binary(
-                op: Mul,
-                left: "#1",
-                right: "#4",
-            ),
-            Property(5),
-            Binary(
-                op: Mul,
-                left: "#5",
-                right: "#6",
-            ),
-            Property(7),
-            Unary(
-                op: Cos,
-                expr: "#8",
-            ),
-            Binary(
-                op: Mul,
-                left: "#7",
-                right: "#9",
-            ),
-            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#12",
-                right: "#13",
-            ),
-            Binary(
-                op: Mul,
-                left: "#11",
-                right: "#14",
-            ),
-            Property(5),
-            Binary(
-                op: Mul,
-                left: "#15",
-                right: "#16",
-            ),
-            Property(7),
-            Unary(
-                op: Sin,
-                expr: "#18",
-            ),
-            Binary(
-                op: Mul,
-                left: "#17",
-                right: "#19",
-            ),
-            Binary(
-                op: Add,
-                left: "#10",
-                right: "#20",
-            ),
-            Literal(Vector(Vec3((0.0, 0.0, 0.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#23",
-                right: "#24",
-            ),
-            Property(2),
-            Binary(
-                op: Mul,
-                left: "#25",
-                right: "#26",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property(4),
-            Binary(
-                op: Mul,
-                left: "#28",
-                right: "#29",
-            ),
-            Literal(Scalar(Float(2.0))),
-            Binary(
-                op: Div,
-                left: "#30",
-                right: "#31",
-            ),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Property(4),
-            Binary(
-                op: Mul,
-                left: "#33",
-                right: "#34",
-            ),
-            Property(4),
-            Binary(
-                op: Add,
-                left: "#35",
-                right: "#36",
-            ),
-            Property(6),
-            Attribute((
-                attr: "age",
-            )),
-            Binary(
-                op: Mul,
-                left: "#38",
-                right: "#39",
-            ),
-            Property(6),
-            Attribute((
-                attr: "age",
-            )),
-            Binary(
-                op: Mul,
-                left: "#41",
-                right: "#42",
-            ),
-            Binary(
-                op: Mul,
-                left: "#40",
-                right: "#43",
-            ),
-            Literal(Vector(Vec3((1.0, 0.0, 0.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#46",
-                right: "#47",
-            ),
-            Binary(
-                op: Mul,
-                left: "#45",
-                right: "#48",
-            ),
-            Property(1),
-            Binary(
-                op: Mul,
-                left: "#49",
-                right: "#50",
-            ),
-            Attribute((
-                attr: "age",
-            )),
-            Unary(
-                op: Sin,
-                expr: "#52",
-            ),
-            Binary(
-                op: Mul,
-                left: "#51",
-                right: "#53",
-            ),
-            Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
-            BuiltIn((
-                operator: Rand(Scalar(Float)),
-            )),
-            Literal(Scalar(Float(0.5))),
-            Binary(
-                op: Sub,
-                left: "#56",
-                right: "#57",
-            ),
-            Binary(
-                op: Mul,
-                left: "#55",
-                right: "#58",
-            ),
-            Property(1),
-            Binary(
-                op: Mul,
-                left: "#59",
-                right: "#60",
-            ),
-            Attribute((
-                attr: "age",
-            )),
-            Unary(
-                op: Sin,
-                expr: "#62",
-            ),
-            Binary(
-                op: Mul,
-                left: "#61",
-                right: "#63",
-            ),
-            Binary(
-                op: Add,
-                left: "#54",
-                right: "#64",
-            ),
-            Literal(Vector(Vec3((10.0, 0.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((-10.0, 10.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((-10.0, -10.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((-10.0, -20.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((10.0, -20.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((10.0, 20.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(10000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((0.0, 30.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((0.0, -30.0, 0.0)))),
-            Literal(Scalar(Float(16.0))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(10000.0))),
-            Literal(Scalar(Float(0.5))),
-            Literal(Vector(Vec3((10.0, 0.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((-10.0, 10.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((-10.0, -10.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((-10.0, -20.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((10.0, -20.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((10.0, 20.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(10000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((0.0, 30.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(5000.0))),
-            Literal(Scalar(Float(32.0))),
-            Literal(Vector(Vec3((0.0, -30.0, 0.0)))),
-            Literal(Scalar(Float(10.0))),
-            Literal(Scalar(Float(6.0))),
-            Literal(Scalar(Float(10000.0))),
-            Literal(Scalar(Float(32.0))),
-        ],
-        properties: [
-        (
-            name: "lin_accel",
-            default_value: Scalar(Float(0.0)),
-        ),
-        (
-            name: "init_vel",
-            default_value: Scalar(Float(32.0)),
-        ),
-        (
-            name: "p",
-            default_value: Scalar(Float(12.0)),
-        ),
-        (
-            name: "lt",
-            default_value: Scalar(Float(0.8)),
-        ),
-        (
-            name: "h",
-            default_value: Scalar(Float(48.0)),
-        ),
-        (
-            name: "drag",
-            default_value: Scalar(Float(16.0)),
-        ),
-        (
-            name: "rot",
-            default_value: Scalar(Float(1.66)),
-        ),
-        ],
-        texture_layout: (layout: []),
-    ),
-    alpha_mode: Blend,
-    mesh: None,
+  ),
+  alpha_mode: Blend,
+  mesh: None,
 )

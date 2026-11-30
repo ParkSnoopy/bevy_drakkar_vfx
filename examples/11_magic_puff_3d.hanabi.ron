@@ -2,7 +2,7 @@
   name: "MagicPuff3D",
   capacity: 2048,
   spawner: (
-    count: Single(280.0),
+    count: Single(165.0),
     spawn_duration: Single(0.0),
     period: Single(1.5),
     cycle_count: 0,
@@ -73,24 +73,30 @@
       ),
     },
     {
+      "bevy_hanabi::modifier::output::ParticleTextureModifier": (
+        texture_slot: 0,
+        sample_mapping: Modulate,
+      ),
+    },
+    {
       "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
         gradient: (
           keys: [
             (
               ratio: 0.0,
-              value: (6.5, 12.0, 12.0, 1.0),
+              value: (1.98, 3.4199998, 3.6, 1.0),
             ),
             (
-              ratio: 0.28,
-              value: (0.8, 8.0, 10.5, 0.95),
+              ratio: 0.3,
+              value: (0.468, 2.236, 2.6, 0.92),
             ),
             (
-              ratio: 0.68,
-              value: (0.2, 2.8, 6.5, 0.55),
+              ratio: 0.72,
+              value: (0.288, 1.008, 1.7279999, 0.68),
             ),
             (
               ratio: 1.0,
-              value: (0.0, 0.40000004, 1.5, 0.0),
+              value: (0.12, 0.3, 0.82, 0.0),
             ),
           ],
         ),
@@ -104,19 +110,19 @@
           keys: [
             (
               ratio: 0.0,
-              value: (0.5, 0.5, 1.0),
-            ),
-            (
-              ratio: 0.2,
-              value: (2.5, 2.5, 1.0),
-            ),
-            (
-              ratio: 0.65,
               value: (1.8, 1.8, 1.0),
             ),
             (
+              ratio: 0.2,
+              value: (5.4, 5.4, 1.0),
+            ),
+            (
+              ratio: 0.68,
+              value: (6.4, 6.4, 1.0),
+            ),
+            (
               ratio: 1.0,
-              value: (0.0, 0.0, 1.0),
+              value: (2.4, 2.4, 1.0),
             ),
           ],
         ),
@@ -212,7 +218,12 @@
       ),
     ],
     texture_layout: (
-      layout: [],
+      layout: [
+        (
+          name: "magic_wisp",
+          dimension: r#2d,
+        ),
+      ],
     ),
   ),
   alpha_mode: Blend,

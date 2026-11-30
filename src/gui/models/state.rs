@@ -23,15 +23,18 @@ use bevy_hanabi::{
     CpuValue,
     EffectAsset,
     Gradient,
+    ImageSampleMapping,
     LinearDragModifier,
     Modifier,
     ModifierContext,
     MotionIntegration,
     OrientMode,
     OrientModifier,
+    ParticleTextureModifier,
     Property,
     RadialAccelModifier,
     RenderModifier,
+    RoundModifier,
     ScalarType,
     SetAttributeModifier,
     SetPositionCircleModifier,
@@ -42,6 +45,7 @@ use bevy_hanabi::{
     SetVelocityTangentModifier,
     ShapeDimension,
     SizeOverLifetimeModifier,
+    SlotDimension,
     SpawnerSettings,
     TangentAccelModifier,
     ValueType,
@@ -63,8 +67,11 @@ use crate::gui::models::modifier::{
     XLinearDragModifier,
     XOrientMode,
     XOrientModifier,
+    XParticleTexture,
+    XParticleTextureModifier,
     XRadialAccelModifier,
     XRenderModifier,
+    XRoundModifier,
     XSetAttributeModifier,
     XSetPositionCircleModifier,
     XSetPositionCone3dModifier,
@@ -423,7 +430,7 @@ impl ToHanabi
 
     fn render_modifier(
         modifier: &XRenderModifier,
-        _module: &mut Module,
+        module: &mut Module,
     ) -> Result<Box<dyn RenderModifier>, XError>
     {
         match modifier {
@@ -434,6 +441,23 @@ impl ToHanabi
                     XOrientMode::AlongVelocity => OrientMode::AlongVelocity,
                 };
                 Ok(Box::new(OrientModifier::new(mode)))
+            }
+            XRenderModifier::XParticleTexture(m) => {
+                let slot_name = m.texture.slot_name();
+                let texture_slot =
+                    if let Some(idx) = module.texture_layout().get_slot_by_name(slot_name) {
+                        idx as u32
+                    } else {
+                        module.add_texture_slot(slot_name, SlotDimension::D2);
+                        (module.texture_layout().layout.len() - 1) as u32
+                    };
+                Ok(Box::new(ParticleTextureModifier {
+                    texture_slot,
+                    sample_mapping: ImageSampleMapping::Modulate,
+                }))
+            }
+            XRenderModifier::XRound(m) => {
+                Ok(Box::new(RoundModifier::constant(module, m.roundness)))
             }
         }
     }
@@ -1092,16 +1116,39 @@ impl FromHanabi
 
     fn render_modifier_from_hanabi(
         rm: &dyn RenderModifier,
-        _m: &Module,
+        m: &Module,
     ) -> Result<XRenderModifier, XError>
     {
-        if let Some(o) = rm.as_reflect().downcast_ref::<OrientModifier>() {
+        let reflect = rm.as_reflect();
+        if let Some(o) = reflect.downcast_ref::<OrientModifier>() {
             let mode = match o.mode {
                 OrientMode::ParallelCameraDepthPlane => XOrientMode::ParallelCameraDepthPlane,
                 OrientMode::FaceCameraPosition => XOrientMode::FaceCameraPosition,
                 OrientMode::AlongVelocity => XOrientMode::AlongVelocity,
             };
             Ok(XRenderModifier::XOrient(XOrientModifier { mode }))
+        } else if let Some(pt) = reflect.downcast_ref::<ParticleTextureModifier>() {
+            let layout = m.texture_layout();
+            let slot_name = layout
+                .layout
+                .get(pt.texture_slot as usize)
+                .map(|s| s.name.as_str())
+                .unwrap_or("soft_glow");
+            Ok(XRenderModifier::XParticleTexture(
+                XParticleTextureModifier {
+                    texture: XParticleTexture::from_slot_name(slot_name),
+                },
+            ))
+        } else if let Some(r) = reflect.downcast_ref::<RoundModifier>() {
+            let roundness = match m.get(r.roundness) {
+                Some(Expr::Literal(lit)) => match lit.value {
+                    Value::Scalar(ScalarValue::Float(f)) => f,
+                    Value::Scalar(ScalarValue::Int(i)) => i as f32,
+                    _ => 1.0,
+                },
+                _ => 1.0,
+            };
+            Ok(XRenderModifier::XRound(XRoundModifier { roundness }))
         } else {
             Err(XError::UnsupportedModifierType(
                 "Unknown render modifier type".to_string(),
