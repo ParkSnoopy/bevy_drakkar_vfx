@@ -1,3 +1,5 @@
+use std::f32::consts::FRAC_PI_2;
+
 // ====================
 // Bevy stuff.
 // ====================
@@ -6,7 +8,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::camera::{ClearColorConfig, Hdr, ScalingMode};
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::diagnostic::{DiagnosticsStore, FrameTimeDiagnosticsPlugin};
-use bevy::input::mouse::MouseWheel;
+use bevy::input::mouse::{MouseMotion, MouseWheel};
 use bevy::log::LogPlugin;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::picking::hover::Hovered;
@@ -28,7 +30,10 @@ use bevy_hanabi::{
     EffectSpawner,
     HanabiMainCamera,
     HanabiPlugin,
+    OrientModifier,
     ParticleEffect,
+    SetPositionCone3dModifier,
+    SetPositionSphereModifier,
     VectorType,
 };
 
@@ -103,6 +108,7 @@ pub fn viewer_main()
         .add_systems(
             Update,
             (
+                sys_sync_view_mode,
                 sys_camera_controller_system,
                 sys_input_system,
                 sys_particle_stats,
@@ -118,6 +124,26 @@ pub fn viewer_main()
         .add_systems(Update, sys_render_force_field_gizmos)
         .run();
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ViewMode
+{
+    #[default]
+    D2,
+    D3,
+}
+
+#[derive(Component)]
+pub struct ViewerWorldCamera;
+
+#[derive(Component)]
+pub struct ViewerCamera2d;
+
+#[derive(Component)]
+pub struct ViewerCamera3d;
+
+#[derive(Component)]
+pub struct ViewModeButtonText;
 
 #[derive(Component)]
 pub struct GridLine;
@@ -145,6 +171,7 @@ pub enum ButtonType
     LightBackground,
     Gizmos,
     Grid,
+    ViewMode,
 }
 
 #[derive(Resource, Default)]
@@ -161,10 +188,57 @@ fn sys_close_on_esc(kb: Res<ButtonInput<KeyCode>>, mut exit: MessageWriter<AppEx
     }
 }
 
+fn sys_sync_view_mode(
+    mut cmds: Commands,
+    viewer_settings: Res<ViewerSettings>,
+    mut last_mode: Local<Option<ViewMode>>,
+    mut cam2d_query: Query<(Entity, &mut Camera), (With<ViewerCamera2d>, Without<ViewerCamera3d>)>,
+    mut cam3d_query: Query<(Entity, &mut Camera), (With<ViewerCamera3d>, Without<ViewerCamera2d>)>,
+    mut mode_text_query: Query<&mut Text, With<ViewModeButtonText>>,
+)
+{
+    if *last_mode == Some(viewer_settings.view_mode) {
+        return;
+    }
+    *last_mode = Some(viewer_settings.view_mode);
+    let is_3d = viewer_settings.view_mode == ViewMode::D3;
+
+    if let Ok((e2d, mut c2d)) = cam2d_query.single_mut() {
+        c2d.is_active = !is_3d;
+        if is_3d {
+            cmds.entity(e2d)
+                .remove::<(HanabiMainCamera, IsDefaultUiCamera)>();
+        } else {
+            cmds.entity(e2d)
+                .insert((HanabiMainCamera, IsDefaultUiCamera));
+        }
+    }
+    if let Ok((e3d, mut c3d)) = cam3d_query.single_mut() {
+        c3d.is_active = is_3d;
+        if is_3d {
+            cmds.entity(e3d)
+                .insert((HanabiMainCamera, IsDefaultUiCamera));
+        } else {
+            cmds.entity(e3d)
+                .remove::<(HanabiMainCamera, IsDefaultUiCamera)>();
+        }
+    }
+    for mut text in mode_text_query.iter_mut() {
+        **text = if is_3d { "3D" } else { "2D" }.to_string();
+    }
+}
+
 fn sys_camera_controller_system(
     kb: Res<ButtonInput<KeyCode>>,
+    mouse_buttons: Res<ButtonInput<MouseButton>>,
+    mut mouse_motion: MessageReader<MouseMotion>,
     mut scroll: MessageReader<MouseWheel>,
-    mut camera_query: Query<(&mut Transform, &mut Projection), With<Camera>>,
+    viewer_settings: Res<ViewerSettings>,
+    mut cam2d_query: Query<
+        (&mut Transform, &mut Projection),
+        (With<ViewerCamera2d>, Without<ViewerCamera3d>),
+    >,
+    mut cam3d_query: Query<&mut Transform, (With<ViewerCamera3d>, Without<ViewerCamera2d>)>,
     mut camera_controller: ResMut<CameraController>,
     time: Res<Time>,
 )
@@ -172,57 +246,107 @@ fn sys_camera_controller_system(
     const CAMERA_SPEED: f32 = 200.0;
     const ZOOM_SPEED: f32 = 2.0;
     const SMOOTHING_FACTOR: f32 = 8.0;
+    const ORBIT_SPEED: f32 = 1.6;
 
-    let mut dir = Vec2::ZERO;
-    if kb.pressed(KeyCode::KeyW) || kb.pressed(KeyCode::ArrowUp) {
-        dir.y += 1.0;
-    }
-    if kb.pressed(KeyCode::KeyS) || kb.pressed(KeyCode::ArrowDown) {
-        dir.y -= 1.0;
-    }
-    if kb.pressed(KeyCode::KeyA) || kb.pressed(KeyCode::ArrowLeft) {
-        dir.x -= 1.0;
-    }
-    if kb.pressed(KeyCode::KeyD) || kb.pressed(KeyCode::ArrowRight) {
-        dir.x += 1.0;
-    }
+    let dt = time.delta_secs();
 
-    if dir.length() > 0.0 {
-        dir = dir.normalize();
-        let zoom = camera_controller.zoom;
-        camera_controller.position += dir * CAMERA_SPEED * zoom * time.delta_secs();
-    }
+    match viewer_settings.view_mode {
+        ViewMode::D2 => {
+            mouse_motion.clear();
+            let mut dir = Vec2::ZERO;
+            if kb.pressed(KeyCode::KeyW) || kb.pressed(KeyCode::ArrowUp) {
+                dir.y += 1.0;
+            }
+            if kb.pressed(KeyCode::KeyS) || kb.pressed(KeyCode::ArrowDown) {
+                dir.y -= 1.0;
+            }
+            if kb.pressed(KeyCode::KeyA) || kb.pressed(KeyCode::ArrowLeft) {
+                dir.x -= 1.0;
+            }
+            if kb.pressed(KeyCode::KeyD) || kb.pressed(KeyCode::ArrowRight) {
+                dir.x += 1.0;
+            }
 
-    let mut zoom_delta = 0.0;
-    if kb.pressed(KeyCode::KeyQ) {
-        zoom_delta += ZOOM_SPEED * time.delta_secs();
-    }
-    if kb.pressed(KeyCode::KeyE) {
-        zoom_delta -= ZOOM_SPEED * time.delta_secs();
-    }
+            if dir.length() > 0.0 {
+                dir = dir.normalize();
+                let zoom = camera_controller.zoom;
+                camera_controller.position += dir * CAMERA_SPEED * zoom * dt;
+            }
 
-    if zoom_delta != 0.0 {
-        camera_controller.zoom *= (1.0_f32 + zoom_delta).max(0.1);
-        camera_controller.zoom = camera_controller
-            .zoom
-            .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
-    }
+            let mut zoom_delta = 0.0;
+            if kb.pressed(KeyCode::KeyQ) {
+                zoom_delta += ZOOM_SPEED * dt;
+            }
+            if kb.pressed(KeyCode::KeyE) {
+                zoom_delta -= ZOOM_SPEED * dt;
+            }
 
-    for wheel in scroll.read() {
-        let zoom_delta = wheel.y * ZOOM_SPEED * time.delta_secs();
-        camera_controller.zoom *= (1.0_f32 - zoom_delta).max(0.1);
-        camera_controller.zoom = camera_controller
-            .zoom
-            .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
-    }
+            if zoom_delta != 0.0 {
+                camera_controller.zoom *= (1.0_f32 + zoom_delta).max(0.1);
+                camera_controller.zoom = camera_controller
+                    .zoom
+                    .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
+            }
 
-    if let Ok((mut camera_transform, mut projection)) = camera_query.single_mut() {
-        let target = camera_controller.position.extend(0.0);
-        let current = camera_transform.translation;
-        let smoothed = current.lerp(target, SMOOTHING_FACTOR * time.delta_secs());
-        camera_transform.translation = smoothed;
-        if let Projection::Orthographic(ref mut ortho) = *projection {
-            ortho.scale = camera_controller.zoom / PIXELS_PER_UNIT;
+            for wheel in scroll.read() {
+                let zoom_delta = wheel.y * ZOOM_SPEED * dt;
+                camera_controller.zoom *= (1.0_f32 - zoom_delta).max(0.1);
+                camera_controller.zoom = camera_controller
+                    .zoom
+                    .clamp(camera_controller.min_zoom, camera_controller.max_zoom);
+            }
+
+            if let Ok((mut camera_transform, mut projection)) = cam2d_query.single_mut() {
+                let target = camera_controller.position.extend(0.0);
+                let current = camera_transform.translation;
+                let smoothed = current.lerp(target, (SMOOTHING_FACTOR * dt).min(1.0));
+                camera_transform.translation = smoothed;
+                if let Projection::Orthographic(ref mut ortho) = *projection {
+                    ortho.scale = camera_controller.zoom / PIXELS_PER_UNIT;
+                }
+            }
+        }
+        ViewMode::D3 => {
+            if kb.pressed(KeyCode::KeyA) || kb.pressed(KeyCode::ArrowLeft) {
+                camera_controller.yaw -= ORBIT_SPEED * dt;
+            }
+            if kb.pressed(KeyCode::KeyD) || kb.pressed(KeyCode::ArrowRight) {
+                camera_controller.yaw += ORBIT_SPEED * dt;
+            }
+            if kb.pressed(KeyCode::KeyW) || kb.pressed(KeyCode::ArrowUp) {
+                camera_controller.pitch = (camera_controller.pitch + ORBIT_SPEED * dt).min(1.35);
+            }
+            if kb.pressed(KeyCode::KeyS) || kb.pressed(KeyCode::ArrowDown) {
+                camera_controller.pitch = (camera_controller.pitch - ORBIT_SPEED * dt).max(-1.35);
+            }
+            if camera_controller.auto_orbit {
+                camera_controller.yaw += 0.45 * dt;
+            }
+
+            for motion in mouse_motion.read() {
+                if mouse_buttons.pressed(MouseButton::Left) {
+                    camera_controller.yaw -= motion.delta.x * 0.008;
+                    camera_controller.pitch =
+                        (camera_controller.pitch + motion.delta.y * 0.008).clamp(-1.35, 1.35);
+                }
+            }
+
+            if kb.pressed(KeyCode::KeyQ) {
+                camera_controller.distance *= (1.0 + ZOOM_SPEED * dt).max(0.1);
+            }
+            if kb.pressed(KeyCode::KeyE) {
+                camera_controller.distance *= (1.0 - ZOOM_SPEED * dt).max(0.1);
+            }
+            for wheel in scroll.read() {
+                camera_controller.distance *= (1.0 - wheel.y * ZOOM_SPEED * dt).max(0.1);
+            }
+            camera_controller.distance = camera_controller.distance.clamp(10.0, 250.0);
+
+            if let Ok(mut transform) = cam3d_query.single_mut() {
+                let offset = camera_controller.orbit_offset();
+                *transform = Transform::from_translation(camera_controller.orbit_target + offset)
+                    .looking_at(camera_controller.orbit_target, Vec3::Y);
+            }
         }
     }
 }
@@ -242,9 +366,21 @@ fn sys_input_system(
     if kb.just_pressed(KeyCode::KeyI) {
         viewer_settings.show_stats = !viewer_settings.show_stats;
     }
+    if kb.just_pressed(KeyCode::KeyV) {
+        viewer_settings.view_mode = match viewer_settings.view_mode {
+            ViewMode::D2 => ViewMode::D3,
+            ViewMode::D3 => ViewMode::D2,
+        };
+    }
+    if kb.just_pressed(KeyCode::KeyO) {
+        camera_controller.auto_orbit = !camera_controller.auto_orbit;
+    }
     if kb.just_pressed(KeyCode::KeyR) {
-        camera_controller.position = Vec2::ZERO;
-        camera_controller.zoom = 1.0;
+        let auto_orbit = camera_controller.auto_orbit;
+        *camera_controller = CameraController {
+            auto_orbit,
+            ..Default::default()
+        };
     }
 }
 
@@ -340,7 +476,7 @@ fn sys_ui_text(
                 }
             }
             UiText::Controls => {
-                "WASD: Move | Q/E: Zoom | G: Grid | B: BBox | I: Info & Stats | R: Reset | Esc: Exit"
+                "WASD: Move/Orbit | Q/E: Zoom | V: 2D/3D | G: Grid | B: BBox | O: Orbit | R: Reset | Esc: Exit"
                     .to_string()
             }
             UiText::EmptyState => {
@@ -370,7 +506,7 @@ fn sys_update_grid(
     mut cmds: Commands,
 )
 {
-    let visibility = if viewer_settings.show_grid {
+    let visibility = if viewer_settings.view_mode == ViewMode::D2 && viewer_settings.show_grid {
         Visibility::Visible
     } else {
         Visibility::Hidden
@@ -383,11 +519,44 @@ fn sys_update_grid(
     }
 }
 
+fn is_3d_effect(asset: &EffectAsset, path: Option<&str>) -> bool
+{
+    if let Some(p) = path {
+        let lower = p.to_ascii_lowercase();
+        if lower.contains("_3d") || lower.contains("3d_") || lower.contains("-3d") {
+            return true;
+        }
+    }
+    let lower_name = asset.name.to_ascii_lowercase();
+    if lower_name.contains("3d") {
+        return true;
+    }
+    for modifier in asset.init_modifiers() {
+        let r = modifier.as_reflect();
+        if r.downcast_ref::<SetPositionSphereModifier>().is_some()
+            || r.downcast_ref::<SetPositionCone3dModifier>().is_some()
+        {
+            return true;
+        }
+    }
+    for modifier in asset.render_modifiers() {
+        if modifier
+            .as_reflect()
+            .downcast_ref::<OrientModifier>()
+            .is_some()
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn sys_handle_server_commands(
     mut events: MessageReader<ViewerCommandEvent>,
     mut cmds: Commands,
     mut effects: ResMut<Assets<EffectAsset>>,
     mut viewer_state: ResMut<ViewerState>,
+    mut viewer_settings: ResMut<ViewerSettings>,
     query_effects: Query<Entity, With<ParticleEffectEntity>>,
     query_force_fields: Query<Entity, With<ForceFieldSource>>,
 )
@@ -399,6 +568,12 @@ fn sys_handle_server_commands(
                 if asset.spawner.period().range()[0] > 3.0 {
                     asset.spawner.set_period(1.0.into());
                 }
+
+                viewer_settings.view_mode = if is_3d_effect(&asset, None) {
+                    ViewMode::D3
+                } else {
+                    ViewMode::D2
+                };
 
                 spawn_effect(
                     &mut cmds,
@@ -418,6 +593,13 @@ fn sys_handle_server_commands(
                             if effect.spawner.period().range()[0] > 3.0 {
                                 effect.spawner.set_period(1.0.into());
                             }
+
+                            viewer_settings.view_mode =
+                                if is_3d_effect(&effect, Some(file_path.as_str())) {
+                                    ViewMode::D3
+                                } else {
+                                    ViewMode::D2
+                                };
 
                             spawn_effect(
                                 &mut cmds,
@@ -522,8 +704,11 @@ fn sys_setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     asset_server: Res<AssetServer>,
+    camera_controller: Res<CameraController>,
 )
 {
+    let clear_color = ClearColorConfig::Custom(Color::srgb_u8(4, 4, 10));
+
     let projection = OrthographicProjection {
         scale: 1.0 / PIXELS_PER_UNIT,
         near: -200.0,
@@ -532,11 +717,16 @@ fn sys_setup(
         ..OrthographicProjection::default_2d()
     };
     cmds.spawn((
+        ViewerCamera2d,
+        ViewerWorldCamera,
         Camera2d,
         HanabiMainCamera,
+        IsDefaultUiCamera,
         Hdr,
         Camera {
-            clear_color: ClearColorConfig::Custom(Color::srgb_u8(4, 4, 10)),
+            order: 0,
+            is_active: true,
+            clear_color,
             ..default()
         },
         Projection::Orthographic(projection),
@@ -544,6 +734,31 @@ fn sys_setup(
         Tonemapping::Linear,
         Bloom::default(),
     ));
+
+    let orbit_offset = camera_controller.orbit_offset();
+    cmds.spawn((
+        ViewerCamera3d,
+        ViewerWorldCamera,
+        Camera3d::default(),
+        Hdr,
+        Camera {
+            order: 0,
+            is_active: false,
+            clear_color,
+            ..default()
+        },
+        Projection::Perspective(PerspectiveProjection {
+            fov: 45.0_f32.to_radians(),
+            near: 0.1,
+            far: 1000.0,
+            ..default()
+        }),
+        Transform::from_translation(camera_controller.orbit_target + orbit_offset)
+            .looking_at(camera_controller.orbit_target, Vec3::Y),
+        Tonemapping::Linear,
+        Bloom::default(),
+    ));
+
     setup_ui(&mut cmds, &asset_server);
     setup_grid(&mut cmds, &mut meshes, &mut materials, &asset_server);
 }
@@ -563,6 +778,12 @@ fn on_button_activate(
         ButtonType::LightBackground => *background_color = BackgroundColor::light(),
         ButtonType::Gizmos => viewer_settings.show_bbox = !viewer_settings.show_bbox,
         ButtonType::Grid => viewer_settings.show_grid = !viewer_settings.show_grid,
+        ButtonType::ViewMode => {
+            viewer_settings.view_mode = match viewer_settings.view_mode {
+                ViewMode::D2 => ViewMode::D3,
+                ViewMode::D3 => ViewMode::D2,
+            };
+        }
     }
 }
 
@@ -716,42 +937,62 @@ fn setup_ui(cmds: &mut Commands, asset_server: &AssetServer)
             80.0,
             Color::srgb_u8(54, 57, 64),
             ButtonType::LightBackground,
+            false,
         ),
         (
             "Dark",
             10.0,
             Color::srgb_u8(50, 50, 50),
             ButtonType::DarkBackground,
+            false,
         ),
         (
             "Gizmos",
             150.0,
             Color::srgb_u8(60, 60, 60),
             ButtonType::Gizmos,
+            false,
         ),
-        ("Grid", 220.0, Color::srgb_u8(60, 60, 60), ButtonType::Grid),
+        (
+            "Grid",
+            220.0,
+            Color::srgb_u8(60, 60, 60),
+            ButtonType::Grid,
+            false,
+        ),
+        (
+            "2D",
+            290.0,
+            Color::srgb_u8(56, 74, 110),
+            ButtonType::ViewMode,
+            true,
+        ),
     ];
 
-    for (label, right, bg_color, button_type) in buttons {
-        cmds.spawn((
-            UiButton,
-            Hovered::default(),
-            Node {
-                position_type: PositionType::Absolute,
-                width: Val::Px(60.0),
-                height: Val::Px(25.0),
-                right: Val::Px(right),
-                bottom: Val::Px(10.0),
-                border: UiRect::all(Val::Px(1.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            UiBackgroundColor(bg_color),
-            BorderColor::all(Color::srgb_u8(100, 100, 100)),
-            button_type,
-            observe(on_button_activate),
-            children![(
+    for (label, right, bg_color, button_type, is_mode_btn) in buttons {
+        let entity = cmds
+            .spawn((
+                UiButton,
+                Hovered::default(),
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: Val::Px(60.0),
+                    height: Val::Px(25.0),
+                    right: Val::Px(right),
+                    bottom: Val::Px(10.0),
+                    border: UiRect::all(Val::Px(1.0)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                },
+                UiBackgroundColor(bg_color),
+                BorderColor::all(Color::srgb_u8(100, 100, 100)),
+                button_type,
+                observe(on_button_activate),
+            ))
+            .id();
+        let text_entity = cmds
+            .spawn((
                 Text::new(label),
                 TextFont {
                     font: font_handle.clone().into(),
@@ -759,8 +1000,12 @@ fn setup_ui(cmds: &mut Commands, asset_server: &AssetServer)
                     ..default()
                 },
                 TextColor(Color::WHITE),
-            )],
-        ));
+                ChildOf(entity),
+            ))
+            .id();
+        if is_mode_btn {
+            cmds.entity(text_entity).insert(ViewModeButtonText);
+        }
     }
 }
 
@@ -872,10 +1117,27 @@ fn setup_grid(
 #[derive(Resource)]
 pub struct CameraController
 {
-    pub position: Vec2,
-    pub zoom:     f32,
-    pub min_zoom: f32,
-    pub max_zoom: f32,
+    pub position:     Vec2,
+    pub zoom:         f32,
+    pub min_zoom:     f32,
+    pub max_zoom:     f32,
+    pub yaw:          f32,
+    pub pitch:        f32,
+    pub distance:     f32,
+    pub orbit_target: Vec3,
+    pub auto_orbit:   bool,
+}
+
+impl CameraController
+{
+    pub fn orbit_offset(&self) -> Vec3
+    {
+        Vec3::new(
+            self.pitch.cos() * self.yaw.sin(),
+            self.pitch.sin(),
+            self.pitch.cos() * self.yaw.cos(),
+        ) * self.distance
+    }
 }
 
 impl Default for CameraController
@@ -883,10 +1145,15 @@ impl Default for CameraController
     fn default() -> Self
     {
         Self {
-            position: Vec2::ZERO,
-            zoom:     0.8,
-            min_zoom: 0.1,
-            max_zoom: 10.0,
+            position:     Vec2::ZERO,
+            zoom:         0.8,
+            min_zoom:     0.1,
+            max_zoom:     10.0,
+            yaw:          0.65,
+            pitch:        0.42,
+            distance:     52.0,
+            orbit_target: Vec3::new(0.0, 5.0, 0.0),
+            auto_orbit:   false,
         }
     }
 }
@@ -895,6 +1162,9 @@ impl Default for CameraController
 #[derive(Resource)]
 pub struct ViewerSettings
 {
+    // Active camera view mode
+    pub view_mode: ViewMode,
+
     // Visual elements
     pub show_grid:         bool,
     pub show_bbox:         bool,
@@ -914,6 +1184,7 @@ impl Default for ViewerSettings
     fn default() -> Self
     {
         Self {
+            view_mode:         ViewMode::D2,
             show_grid:         false,
             show_bbox:         true,
             grid_size:         32.0,
@@ -1007,7 +1278,7 @@ pub fn sys_update_grid_gizmos(
     mut bbox_state: Local<BboxState>,
 )
 {
-    if viewer_settings.show_bbox {
+    if viewer_settings.view_mode == ViewMode::D2 && viewer_settings.show_bbox {
         if visual_bbox_query.is_empty() {
             if bbox_state.material.is_none() {
                 let line_color = Color::srgba(
@@ -1095,11 +1366,11 @@ pub fn sys_update_grid_gizmos(
 
 /// System to update background color based on UI button interactions
 pub fn sys_update_background(
-    mut camera_query: Query<&mut Camera, With<Camera2d>>,
+    mut camera_query: Query<&mut Camera, With<ViewerWorldCamera>>,
     background_color: Res<BackgroundColor>,
 )
 {
-    if let Ok(mut camera) = camera_query.single_mut() {
+    for mut camera in camera_query.iter_mut() {
         camera.clear_color = ClearColorConfig::Custom(background_color.color);
     }
 }
@@ -1118,16 +1389,19 @@ pub fn sys_button_hover_effects(
                 ButtonType::DarkBackground => Color::srgb_u8(40, 40, 40),
                 ButtonType::LightBackground => Color::srgb_u8(44, 47, 54),
                 ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(50, 50, 50),
+                ButtonType::ViewMode => Color::srgb_u8(44, 60, 92),
             },
             (false, true) => match button_type {
                 ButtonType::DarkBackground => Color::srgb_u8(70, 70, 70),
                 ButtonType::LightBackground => Color::srgb_u8(74, 77, 84),
                 ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(80, 80, 80),
+                ButtonType::ViewMode => Color::srgb_u8(72, 94, 138),
             },
             (false, false) => match button_type {
                 ButtonType::DarkBackground => Color::srgb_u8(50, 50, 50),
                 ButtonType::LightBackground => Color::srgb_u8(54, 57, 64),
                 ButtonType::Gizmos | ButtonType::Grid => Color::srgb_u8(60, 60, 60),
+                ButtonType::ViewMode => Color::srgb_u8(56, 74, 110),
             },
         };
     }
@@ -1183,30 +1457,78 @@ impl BackgroundColor
     }
 }
 
-/// System to render force field gizmos
+/// System to render 2D/3D force field and 3D floor grid gizmos
 pub fn sys_render_force_field_gizmos(
     viewer_settings: Res<ViewerSettings>,
     force_field_query: Query<&ForceFieldSource>,
     mut gizmos: Gizmos,
 )
 {
-    if !viewer_settings.show_bbox {
-        return;
-    }
+    match viewer_settings.view_mode {
+        ViewMode::D2 => {
+            if !viewer_settings.show_bbox {
+                return;
+            }
+            for force_field in force_field_query.iter() {
+                let isometry = Isometry2d::from_translation(force_field.origin.truncate());
+                let outer_radius = force_field.radius + force_field.influence_dist;
+                if outer_radius > 0.0 {
+                    gizmos.circle_2d(isometry, outer_radius, Color::srgba(0.8, 0.4, 1.0, 0.07));
+                }
 
-    for force_field in force_field_query.iter() {
-        let isometry = Isometry2d::from_translation(force_field.origin.truncate());
-        let outer_radius = force_field.radius + force_field.influence_dist;
-        if outer_radius > 0.0 {
-            gizmos.circle_2d(isometry, outer_radius, Color::srgba(0.8, 0.4, 1.0, 0.07));
+                if force_field.radius > 0.0 {
+                    gizmos.circle_2d(
+                        isometry,
+                        force_field.radius,
+                        Color::srgba(0.6, 0.2, 0.8, 0.07),
+                    );
+                }
+            }
         }
-
-        if force_field.radius > 0.0 {
-            gizmos.circle_2d(
-                isometry,
-                force_field.radius,
-                Color::srgba(0.6, 0.2, 0.8, 0.07),
-            );
+        ViewMode::D3 => {
+            if viewer_settings.show_bbox || viewer_settings.show_grid {
+                let floor_iso = Isometry3d::from_rotation(Quat::from_rotation_x(FRAC_PI_2));
+                gizmos
+                    .grid(
+                        floor_iso,
+                        UVec2::splat(20),
+                        Vec2::splat(4.0),
+                        Color::srgba(0.45, 0.5, 0.58, 0.24),
+                    )
+                    .outer_edges();
+                gizmos.line(
+                    Vec3::new(-40.0, 0.02, 0.0),
+                    Vec3::new(40.0, 0.02, 0.0),
+                    Color::srgba(0.85, 0.25, 0.25, 0.45),
+                );
+                gizmos.line(
+                    Vec3::new(0.0, 0.02, -40.0),
+                    Vec3::new(0.0, 0.02, 40.0),
+                    Color::srgba(0.25, 0.45, 0.9, 0.45),
+                );
+                gizmos.line(
+                    Vec3::ZERO,
+                    Vec3::new(0.0, 12.0, 0.0),
+                    Color::srgba(0.25, 0.85, 0.35, 0.45),
+                );
+            }
+            if !viewer_settings.show_bbox {
+                return;
+            }
+            for force_field in force_field_query.iter() {
+                let isometry = Isometry3d::from_translation(force_field.origin);
+                let outer_radius = force_field.radius + force_field.influence_dist;
+                if outer_radius > 0.0 {
+                    gizmos.sphere(isometry, outer_radius, Color::srgba(0.8, 0.4, 1.0, 0.14));
+                }
+                if force_field.radius > 0.0 {
+                    gizmos.sphere(
+                        isometry,
+                        force_field.radius,
+                        Color::srgba(0.6, 0.2, 0.8, 0.18),
+                    );
+                }
+            }
         }
     }
 }

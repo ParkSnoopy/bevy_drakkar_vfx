@@ -1,0 +1,219 @@
+(
+  name: "LootBeam3D",
+  capacity: 2048,
+  spawner: (
+    count: Single(260.0),
+    spawn_duration: Single(1.0),
+    period: Single(1.0),
+    cycle_count: 0,
+    starts_active: true,
+    emit_on_start: true,
+  ),
+  z_layer_2d: 0.0,
+  simulation_space: Global,
+  simulation_condition: WhenVisible,
+  prng_seed: 0,
+  init_modifiers: [
+    {
+      "bevy_hanabi::modifier::position::SetPositionCone3dModifier": (
+        height: "#1",
+        base_radius: "#2",
+        top_radius: "#3",
+        dimension: Volume,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "velocity",
+        value: "#12",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "age",
+        value: "#17",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "lifetime",
+        value: "#24",
+      ),
+    },
+  ],
+  update_modifiers: [
+    {
+      "bevy_hanabi::modifier::accel::TangentAccelModifier": (
+        origin: "#25",
+        axis: "#26",
+        accel: "#27",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::RadialAccelModifier": (
+        origin: "#28",
+        accel: "#29",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::LinearDragModifier": (
+        drag: "#30",
+      ),
+    },
+  ],
+  render_modifiers: [
+    {
+      "bevy_hanabi::modifier::output::OrientModifier": (
+        mode: AlongVelocity,
+        rotation: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (12.0, 10.5, 3.5, 0.0),
+            ),
+            (
+              ratio: 0.12,
+              value: (12.0, 9.0, 2.2, 1.0),
+            ),
+            (
+              ratio: 0.55,
+              value: (9.5, 5.8, 0.59999996, 0.85),
+            ),
+            (
+              ratio: 1.0,
+              value: (4.0, 2.0, 0.1, 0.0),
+            ),
+          ],
+        ),
+        blend: Overwrite,
+        mask: (15),
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (2.4, 0.28, 1.0),
+            ),
+            (
+              ratio: 0.25,
+              value: (3.8, 0.38, 1.0),
+            ),
+            (
+              ratio: 0.75,
+              value: (2.6, 0.24, 1.0),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.7, 0.0, 1.0),
+            ),
+          ],
+        ),
+        screen_space_size: false,
+      ),
+    },
+  ],
+  motion_integration: PostUpdate,
+  module: (
+    expressions: [
+      Literal(Scalar(Float(1.6))),
+      Literal(Scalar(Float(4.5))),
+      Literal(Scalar(Float(0.6))),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.6))),
+      Binary(
+        op: Mul,
+        left: "#5",
+        right: "#6",
+      ),
+      Literal(Scalar(Float(0.4))),
+      Binary(
+        op: Add,
+        left: "#7",
+        right: "#8",
+      ),
+      Property(1),
+      Binary(
+        op: Mul,
+        left: "#9",
+        right: "#10",
+      ),
+      Binary(
+        op: Mul,
+        left: "#4",
+        right: "#11",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#13",
+        right: "#14",
+      ),
+      Literal(Scalar(Float(0.25))),
+      Binary(
+        op: Mul,
+        left: "#15",
+        right: "#16",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.45))),
+      Binary(
+        op: Mul,
+        left: "#18",
+        right: "#19",
+      ),
+      Literal(Scalar(Float(0.55))),
+      Binary(
+        op: Add,
+        left: "#20",
+        right: "#21",
+      ),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#22",
+        right: "#23",
+      ),
+      Literal(Vector(Vec3((0.0, 6.0, 0.0)))),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      Property(2),
+      Literal(Vector(Vec3((0.0, 10.0, 0.0)))),
+      Literal(Scalar(Float(-14.0))),
+      Literal(Scalar(Float(0.85))),
+    ],
+    properties: [
+      (
+        name: "beam_vel",
+        default_value: Scalar(Float(20.0)),
+      ),
+      (
+        name: "orbit_accel",
+        default_value: Scalar(Float(34.0)),
+      ),
+      (
+        name: "lt",
+        default_value: Scalar(Float(1.35)),
+      ),
+    ],
+    texture_layout: (
+      layout: [],
+    ),
+  ),
+  alpha_mode: Blend,
+  mesh: None,
+)

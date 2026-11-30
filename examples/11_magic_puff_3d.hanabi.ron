@@ -1,0 +1,220 @@
+(
+  name: "MagicPuff3D",
+  capacity: 2048,
+  spawner: (
+    count: Single(280.0),
+    spawn_duration: Single(0.0),
+    period: Single(1.5),
+    cycle_count: 0,
+    starts_active: true,
+    emit_on_start: true,
+  ),
+  z_layer_2d: 0.0,
+  simulation_space: Global,
+  simulation_condition: WhenVisible,
+  prng_seed: 0,
+  init_modifiers: [
+    {
+      "bevy_hanabi::modifier::position::SetPositionSphereModifier": (
+        center: "#1",
+        radius: "#2",
+        dimension: Volume,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::velocity::SetVelocitySphereModifier": (
+        center: "#3",
+        speed: "#10",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "age",
+        value: "#15",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::attr::SetAttributeModifier": (
+        attribute: "lifetime",
+        value: "#22",
+      ),
+    },
+  ],
+  update_modifiers: [
+    {
+      "bevy_hanabi::modifier::force::LinearDragModifier": (
+        drag: "#23",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::accel::TangentAccelModifier": (
+        origin: "#24",
+        axis: "#25",
+        accel: "#26",
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::force::ConformToSphereModifier": (
+        origin: "#27",
+        radius: "#28",
+        influence_dist: "#29",
+        attraction_accel: "#30",
+        max_attraction_speed: "#31",
+        shell_half_thickness: None,
+        sticky_factor: None,
+      ),
+    },
+  ],
+  render_modifiers: [
+    {
+      "bevy_hanabi::modifier::output::OrientModifier": (
+        mode: FaceCameraPosition,
+        rotation: None,
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::ColorOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (6.5, 12.0, 12.0, 1.0),
+            ),
+            (
+              ratio: 0.28,
+              value: (0.8, 8.0, 10.5, 0.95),
+            ),
+            (
+              ratio: 0.68,
+              value: (0.2, 2.8, 6.5, 0.55),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.0, 0.40000004, 1.5, 0.0),
+            ),
+          ],
+        ),
+        blend: Overwrite,
+        mask: (15),
+      ),
+    },
+    {
+      "bevy_hanabi::modifier::output::SizeOverLifetimeModifier": (
+        gradient: (
+          keys: [
+            (
+              ratio: 0.0,
+              value: (0.5, 0.5, 1.0),
+            ),
+            (
+              ratio: 0.2,
+              value: (2.5, 2.5, 1.0),
+            ),
+            (
+              ratio: 0.65,
+              value: (1.8, 1.8, 1.0),
+            ),
+            (
+              ratio: 1.0,
+              value: (0.0, 0.0, 1.0),
+            ),
+          ],
+        ),
+        screen_space_size: false,
+      ),
+    },
+  ],
+  motion_integration: PostUpdate,
+  module: (
+    expressions: [
+      Literal(Vector(Vec3((0.0, 8.0, 0.0)))),
+      Literal(Scalar(Float(2.2))),
+      Literal(Vector(Vec3((0.0, 8.0, 0.0)))),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.7))),
+      Binary(
+        op: Mul,
+        left: "#4",
+        right: "#5",
+      ),
+      Literal(Scalar(Float(0.3))),
+      Binary(
+        op: Add,
+        left: "#6",
+        right: "#7",
+      ),
+      Property(1),
+      Binary(
+        op: Mul,
+        left: "#8",
+        right: "#9",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#11",
+        right: "#12",
+      ),
+      Literal(Scalar(Float(0.15))),
+      Binary(
+        op: Mul,
+        left: "#13",
+        right: "#14",
+      ),
+      BuiltIn((
+        operator: Rand(Scalar(Float)),
+      )),
+      Literal(Scalar(Float(0.4))),
+      Binary(
+        op: Mul,
+        left: "#16",
+        right: "#17",
+      ),
+      Literal(Scalar(Float(0.6))),
+      Binary(
+        op: Add,
+        left: "#18",
+        right: "#19",
+      ),
+      Property(3),
+      Binary(
+        op: Mul,
+        left: "#20",
+        right: "#21",
+      ),
+      Literal(Scalar(Float(2.0))),
+      Literal(Vector(Vec3((0.0, 8.0, 0.0)))),
+      Literal(Vector(Vec3((0.0, 1.0, 0.0)))),
+      Property(2),
+      Literal(Vector(Vec3((0.0, 8.0, 0.0)))),
+      Literal(Scalar(Float(6.5))),
+      Literal(Scalar(Float(9.0))),
+      Literal(Scalar(Float(28.0))),
+      Literal(Scalar(Float(15.0))),
+    ],
+    properties: [
+      (
+        name: "speed",
+        default_value: Scalar(Float(18.0)),
+      ),
+      (
+        name: "swirl",
+        default_value: Scalar(Float(24.0)),
+      ),
+      (
+        name: "lt",
+        default_value: Scalar(Float(1.25)),
+      ),
+    ],
+    texture_layout: (
+      layout: [],
+    ),
+  ),
+  alpha_mode: Blend,
+  mesh: None,
+)

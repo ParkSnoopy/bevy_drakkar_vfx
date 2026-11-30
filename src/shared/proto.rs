@@ -95,6 +95,11 @@ mod tests
         "examples/06_fire_ring_2d.hanabi.ron",
         "examples/07_loot_aura_circle_2d.hanabi.ron",
         "examples/08_aura_2d.hanabi.ron",
+        "examples/10_explosion_3d.hanabi.ron",
+        "examples/11_magic_puff_3d.hanabi.ron",
+        "examples/12_acid_pool_3d.hanabi.ron",
+        "examples/13_windy_snow_3d.hanabi.ron",
+        "examples/14_loot_beam_3d.hanabi.ron",
     ];
 
     #[test]
