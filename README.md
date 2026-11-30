@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/ParkSnoopy/bevy_drakkar_vfx/actions/workflows/rust.yml/badge.svg?branch=main)](https://github.com/ParkSnoopy/bevy_drakkar_vfx/actions/workflows/rust.yml)
 [![License](https://img.shields.io/github/license/ParkSnoopy/bevy_drakkar_vfx)](LICENSE)
-![Discord](https://img.shields.io/discord/1076234370601451611?logo=discord)
 
 Simple VFX editor for [Bevy](https://bevyengine.org/) and [Hanabi](https://github.com/djeedai/bevy_hanabi).
 
@@ -10,21 +9,11 @@ Simple VFX editor for [Bevy](https://bevyengine.org/) and [Hanabi](https://githu
     <img src="assets/drakkar.jpg" alt="Drakkar VFX Logo" width="400">
 </div>
 
-<div align="center">
-    <a href="https://jarl-game.com/discord">
-        <img src="https://assets-global.website-files.com/6257adef93867e50d84d30e2/636e0b5061df29d55a92d945_full_logo_blurple_RGB.svg" alt="Discord" width="240">
-    </a>
-</div>
-
 ---
 
 <div align="center">
-    <a href="https://www.youtube.com/watch?v=esLGI0UAczU">
-        <img src="demo.gif" alt="Drakkar VFX Demo" width="1024">
-    </a>
+    <img src="demo.gif" alt="Drakkar VFX Demo" width="1024">
 </div>
-
-Watch the demo on YouTube: [Drakkar VFX Demo](https://www.youtube.com/watch?v=esLGI0UAczU)
 
 ---
 
@@ -55,10 +44,10 @@ Thanks for helping the project grow!
 
 A single-crate Rust project that bundles two executables:
 
-| Binary   | Purpose                                |
-|----------|----------------------------------------|
-| `gui`    | Stand-alone editor powered by **gpui** |
-| `viewer` | Real-time preview built on **Bevy**    |
+| Binary                    | Purpose                                |
+|---------------------------|----------------------------------------|
+| `bevy-drakkar-vfx`        | Stand-alone editor powered by **gpui** |
+| `bevy-drakkar-vfx-viewer` | Real-time preview built on **Bevy**    |
 
 ## Building
 
@@ -83,7 +72,7 @@ cargo run --release \
 | 0.2     | 0.20 | 0.20   |
 | 0.1     | 0.11 | 0.7*   |
 
-*Note: Drakkar VFX 0.1 required Hanabi from commit with public [APIs](https://github.com/jarl-opensource/bevy_hanabi/commit/bf36760d2f259699103ba5fd49f937ed66eec026). Drakkar VFX 0.2 uses upstream `bevy_hanabi 0.20` from crates.io.
+*Note: Drakkar VFX 0.1 required a forked `bevy_hanabi` with public APIs. Drakkar VFX 0.2 uses upstream `bevy_hanabi 0.20` from crates.io.
 
 ## OS Compatibility
 

@@ -33,9 +33,7 @@ mod consts
     pub(crate) const FOLDER_SYNC_ICON_PATH: &str = "assets/folder-sync.svg";
     pub(crate) const SAVE_ICON_PATH: &str = "assets/save.svg";
     pub(crate) const HISTORY_ICON_PATH: &str = "assets/history.svg";
-    pub(crate) const DISCORD_ICON_PATH: &str = "assets/discord.svg";
     pub(crate) const GITHUB_ICON_PATH: &str = "assets/github.svg";
-    pub(crate) const YOUTUBE_ICON_PATH: &str = "assets/youtube.svg";
 
     pub(crate) const ASSET_FILE_ICON: &[u8] = include_bytes!("../../../assets/file-box.svg");
     pub(crate) const CHEVRON_RIGHT_ICON: &[u8] =
@@ -67,9 +65,7 @@ mod consts
     pub(crate) const FOLDER_SYNC_ICON: &[u8] = include_bytes!("../../../assets/folder-sync.svg");
     pub(crate) const SAVE_ICON: &[u8] = include_bytes!("../../../assets/save.svg");
     pub(crate) const HISTORY_ICON: &[u8] = include_bytes!("../../../assets/history.svg");
-    pub(crate) const DISCORD_ICON: &[u8] = include_bytes!("../../../assets/discord.svg");
     pub(crate) const GITHUB_ICON: &[u8] = include_bytes!("../../../assets/github.svg");
-    pub(crate) const YOUTUBE_ICON: &[u8] = include_bytes!("../../../assets/youtube.svg");
 }
 
 // ====================
@@ -102,9 +98,7 @@ pub enum ProductIcon
     FolderSync,
     Save,
     History,
-    Discord,
     Github,
-    Youtube,
 }
 
 impl ProductIcon
@@ -135,9 +129,7 @@ impl ProductIcon
             ProductIcon::FolderSync => folder_sync_icon_img(),
             ProductIcon::Save => save_icon_img(),
             ProductIcon::History => history_icon_img(),
-            ProductIcon::Discord => discord_icon_img(),
             ProductIcon::Github => github_icon_img(),
-            ProductIcon::Youtube => youtube_icon_img(),
         }
     }
 
@@ -167,9 +159,7 @@ impl ProductIcon
             ProductIcon::FolderSync => folder_sync_icon_svg(),
             ProductIcon::Save => save_icon_svg(),
             ProductIcon::History => history_icon_svg(),
-            ProductIcon::Discord => discord_icon_svg(),
             ProductIcon::Github => github_icon_svg(),
-            ProductIcon::Youtube => youtube_icon_svg(),
         }
     }
 }
@@ -695,40 +685,9 @@ fn history_icon_svg() -> Svg
 }
 
 #[inline(always)]
-fn discord_icon_img() -> Img
-{
-    let bytes = consts::DISCORD_ICON.to_vec();
-    img(ImageSource::Image(Arc::new(Image::from_bytes(
-        gpui::ImageFormat::Svg,
-        bytes,
-    ))))
-    .size_4()
-}
-
-#[inline(always)]
-fn discord_icon_svg() -> Svg
-{
-    svg()
-        .path(format!("{}/{}", consts::ROOT, consts::DISCORD_ICON_PATH))
-        .size_4()
-        .text_color(icon_default())
-}
-
-#[inline(always)]
 fn github_icon_img() -> Img
 {
     let bytes = consts::GITHUB_ICON.to_vec();
-    img(ImageSource::Image(Arc::new(Image::from_bytes(
-        gpui::ImageFormat::Svg,
-        bytes,
-    ))))
-    .size_4()
-}
-
-#[inline(always)]
-fn youtube_icon_img() -> Img
-{
-    let bytes = consts::YOUTUBE_ICON.to_vec();
     img(ImageSource::Image(Arc::new(Image::from_bytes(
         gpui::ImageFormat::Svg,
         bytes,
@@ -741,15 +700,6 @@ fn github_icon_svg() -> Svg
 {
     svg()
         .path(format!("{}/{}", consts::ROOT, consts::GITHUB_ICON_PATH))
-        .size_4()
-        .text_color(icon_default())
-}
-
-#[inline(always)]
-fn youtube_icon_svg() -> Svg
-{
-    svg()
-        .path(format!("{}/{}", consts::ROOT, consts::YOUTUBE_ICON_PATH))
         .size_4()
         .text_color(icon_default())
 }

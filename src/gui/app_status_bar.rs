@@ -71,155 +71,49 @@ impl Render for AppStatusBar
                     div()
                         .flex()
                         .items_center()
-                        .gap_2()
-                        .child(
-                            div()
-                                .text_color(text_secondary())
-                                .text_size(px(11.0))
-                                .child("Social"),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .w(px(16.0))
-                                .h(px(16.0))
-                                .rounded_md()
+                        .justify_center()
+                        .w(px(16.0))
+                        .h(px(16.0))
+                        .rounded_md()
+                        .bg(gpui::Rgba {
+                            r: 0.2,
+                            g: 0.2,
+                            b: 0.2,
+                            a: 1.0,
+                        })
+                        .hover(|style| {
+                            style
                                 .bg(gpui::Rgba {
-                                    r: 0.2,
-                                    g: 0.2,
-                                    b: 0.2,
+                                    r: 0.3,
+                                    g: 0.3,
+                                    b: 0.3,
                                     a: 1.0,
                                 })
-                                .hover(|style| {
-                                    style
-                                        .bg(gpui::Rgba {
-                                            r: 0.3,
-                                            g: 0.3,
-                                            b: 0.3,
-                                            a: 1.0,
-                                        })
-                                        .shadow(vec![gpui::BoxShadow {
-                                            color:         gpui::Rgba {
-                                                r: 0.2,
-                                                g: 0.2,
-                                                b: 0.2,
-                                                a: 0.6,
-                                            }
-                                            .into(),
-                                            offset:        gpui::point(px(0.), px(0.)),
-                                            blur_radius:   px(8.),
-                                            spread_radius: px(0.),
-                                        }])
-                                })
-                                .cursor_pointer()
-                                .on_mouse_down(
-                                    gpui::MouseButton::Left,
-                                    cx.listener(move |_, _ev, _window, _cx| {
-                                        if let Err(e) = open::that(
-                                            "https://github.com/ParkSnoopy/bevy_drakkar_vfx",
-                                        ) {
-                                            eprintln!("Failed to open GitHub URL: {}", e);
-                                        }
-                                    }),
-                                )
-                                .child(ProductIcon::Github.to_svg().size_3()),
+                                .shadow(vec![gpui::BoxShadow {
+                                    color:         gpui::Rgba {
+                                        r: 0.2,
+                                        g: 0.2,
+                                        b: 0.2,
+                                        a: 0.6,
+                                    }
+                                    .into(),
+                                    offset:        gpui::point(px(0.), px(0.)),
+                                    blur_radius:   px(8.),
+                                    spread_radius: px(0.),
+                                }])
+                        })
+                        .cursor_pointer()
+                        .on_mouse_down(
+                            gpui::MouseButton::Left,
+                            cx.listener(move |_, _ev, _window, _cx| {
+                                if let Err(e) =
+                                    open::that("https://github.com/ParkSnoopy/bevy_drakkar_vfx")
+                                {
+                                    eprintln!("Failed to open GitHub URL: {}", e);
+                                }
+                            }),
                         )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .w(px(16.0))
-                                .h(px(16.0))
-                                .rounded_md()
-                                .bg(gpui::Rgba {
-                                    r: 0.9,
-                                    g: 0.2,
-                                    b: 0.2,
-                                    a: 1.0,
-                                })
-                                .hover(|style| {
-                                    style
-                                        .bg(gpui::Rgba {
-                                            r: 1.0,
-                                            g: 0.3,
-                                            b: 0.3,
-                                            a: 1.0,
-                                        })
-                                        .shadow(vec![gpui::BoxShadow {
-                                            color:         gpui::Rgba {
-                                                r: 0.9,
-                                                g: 0.2,
-                                                b: 0.2,
-                                                a: 0.6,
-                                            }
-                                            .into(),
-                                            offset:        gpui::point(px(0.), px(0.)),
-                                            blur_radius:   px(8.),
-                                            spread_radius: px(0.),
-                                        }])
-                                })
-                                .cursor_pointer()
-                                .on_mouse_down(
-                                    gpui::MouseButton::Left,
-                                    cx.listener(move |_, _ev, _window, _cx| {
-                                        if let Err(e) =
-                                            open::that("https://www.youtube.com/@Jarl-Game-com")
-                                        {
-                                            eprintln!("Failed to open YouTube URL: {}", e);
-                                        }
-                                    }),
-                                )
-                                .child(ProductIcon::Youtube.to_svg().size_3()),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .w(px(16.0))
-                                .h(px(16.0))
-                                .rounded_md()
-                                .bg(gpui::Rgba {
-                                    r: 0.6,
-                                    g: 0.4,
-                                    b: 0.9,
-                                    a: 1.0,
-                                })
-                                .hover(|style| {
-                                    style
-                                        .bg(gpui::Rgba {
-                                            r: 0.7,
-                                            g: 0.5,
-                                            b: 1.0,
-                                            a: 1.0,
-                                        })
-                                        .shadow(vec![gpui::BoxShadow {
-                                            color:         gpui::Rgba {
-                                                r: 0.6,
-                                                g: 0.4,
-                                                b: 0.9,
-                                                a: 0.6,
-                                            }
-                                            .into(),
-                                            offset:        gpui::point(px(0.), px(0.)),
-                                            blur_radius:   px(8.),
-                                            spread_radius: px(0.),
-                                        }])
-                                })
-                                .cursor_pointer()
-                                .on_mouse_down(
-                                    gpui::MouseButton::Left,
-                                    cx.listener(move |_, _ev, _window, _cx| {
-                                        if let Err(e) = open::that("http://jarl-game.com/discord") {
-                                            eprintln!("Failed to open Discord URL: {}", e);
-                                        }
-                                    }),
-                                )
-                                .child(ProductIcon::Discord.to_svg().size_3()),
-                        ),
+                        .child(ProductIcon::Github.to_svg().size_3()),
                 ),
             )
     }

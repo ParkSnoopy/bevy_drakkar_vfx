@@ -52,13 +52,13 @@ body:
       label: Drakkar Version
       description: Paste the output of `bevy-drakkar-vfx --version`.
       placeholder: |
-        Drakkar VFX 0.1.0-dev
+        Drakkar VFX 0.2.0
         Build Information:
-          Git SHA: 86b61559…
-          Git Commit Date: 2025-07-07T21:00:58Z
-          Rust Version: 1.89.0-nightly
-          Target: aarch64-apple-darwin
-          Build Date: 2025-07-07T21:28:02Z
+          Git SHA: 01234567…
+          Git Commit Date: 2026-01-01T00:00:00Z
+          Rust Version: 1.90.0
+          Target: x86_64-unknown-linux-gnu
+          Build Date: 2026-01-01T00:00:00Z
       render: text
     validations:
       required: true
